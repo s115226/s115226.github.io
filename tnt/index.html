@@ -15,8 +15,8 @@
     .card { background:#dfd4b4; border:1px solid #b8a572; border-radius:10px; padding:14px; }
     .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:10px; }
     .item { background:#f3ecda; border:1px solid #b8a572; border-radius:8px; padding:10px; display:grid; gap:6px; }
-    .thumb-placeholder { width:100%; height:120px; border-radius:6px; background:#d5c79e; display:flex; align-items:center; justify-content:center; font-weight:700; overflow:hidden; }
-    .thumb-placeholder img { width:100%; height:100%; object-fit:cover; }
+    .thumb { width:100%; height:120px; border-radius:6px; background:#d5c79e; display:flex; align-items:center; justify-content:center; font-weight:700; overflow:hidden; }
+    .thumb img { width:100%; height:100%; object-fit:cover; }
     .cal { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; }
     .day { min-height:74px; background:#f3ecda; border:1px solid #b8a572; border-radius:6px; padding:5px; font-size:12px; }
     .form-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; }
@@ -24,6 +24,7 @@
     #authBox { position:fixed; inset:0; background:rgba(0,0,0,.45); display:none; align-items:center; justify-content:center; z-index:99; }
     #authBox.show { display:flex; }
     #authBox form { background:#dfd4b4; border:1px solid #b8a572; border-radius:10px; padding:16px; width:300px; display:grid; gap:8px; }
+    #errBar { margin:12px auto 0; max-width:1000px; padding:0 12px; color:#991b1b; font-size:13px; }
   </style>
 </head>
 <body>
@@ -42,6 +43,8 @@
       <button type="button" id="logoutBtn" class="hide">登出</button>
     </div>
   </header>
+
+  <div id="errBar"></div>
 
   <main>
     <section class="card" id="catalogCard">
@@ -124,119 +127,160 @@
   </div>
 
   <script>
-    const DB_KEY = "tnt_simple_v2";
-    const OWNER = "immelody_y7", OWNER_PW = "585shock139";
-    const STAGE_NAME = { upcoming:"即將上新", hot:"熱賣中", archive:"上新紀錄" };
-
-    let db = {
-      user: null,
-      users: [{ u: OWNER, p: OWNER_PW }],
-      merch: [
-        { id:"1", title:"加冕禮應援棒", member:"團款", stage:"hot", shipDate:"2026-12-26", shipStatus:"pending", image:"" },
-        { id:"2", title:"宋亞軒生日拍立得", member:"宋亞軒", stage:"upcoming", shipDate:"2027-01-20", shipStatus:"pending", image:"" },
-        { id:"3", title:"三專寫真書", member:"團款", stage:"archive", shipDate:"2026-12-02", shipStatus:"shipped", image:"" }
-      ],
-      purchases: [],
-      notifs: [{ t:"三專寫真書已發貨", read:false }]
-    };
-    try {
-      const s = JSON.parse(localStorage.getItem(DB_KEY) || "null");
-      if (s && Array.isArray(s.merch)) db = { ...db, ...s };
-    } catch (_) {}
-
-    let tab = "upcoming", mode = "login", showNotif = false, cal = new Date(2026, 11, 1);
-    const save = () => { try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch (_) {} };
-    const isOwner = () => Boolean(db.user && db.user.toLowerCase() === OWNER.toLowerCase());
-
-    function renderImg(url, title) {
-      if (!url) return `<div class="thumb-placeholder">TNT MERCH</div>`;
-      return `<div class="thumb-placeholder"><img src="${url}" alt="${title}" onerror="this.parentNode.textContent='TNT MERCH'" /></div>`;
-    }
-
-    function render() {
-      const owner = isOwner();
-      document.getElementById("userLabel").textContent = db.user ? (owner ? `${db.user} (站長)` : db.user) : "未登入";
-      document.getElementById("openAuth").classList.toggle("hide", Boolean(db.user));
-      document.getElementById("logoutBtn").classList.toggle("hide", !db.user);
-      document.getElementById("unread").textContent = db.notifs.filter(n => !n.read).length;
-
-      document.getElementById("catalogCard").classList.toggle("hide", tab === "shipping" || tab === "profile");
-      document.getElementById("calCard").classList.toggle("hide", tab !== "shipping");
-      document.getElementById("profileCard").classList.toggle("hide", tab !== "profile");
-      document.getElementById("notifCard").classList.toggle("hide", !showNotif);
-      document.getElementById("adminBox").classList.toggle("hide", !owner);
-      document.getElementById("buyArea").classList.toggle("hide", !db.user);
-
-      const f = document.getElementById("memberFilter").value;
-      document.getElementById("title").textContent = STAGE_NAME[tab] || "";
-      const items = db.merch.filter(m => m.stage === tab && (!f || m.member === f));
-      document.getElementById("list").innerHTML = items.map(m => `
-        <div class="item">
-          ${renderImg(m.image, m.title)}
-          <strong>${m.title}</strong>
-          <div>${m.member}｜${m.shipStatus === "shipped" ? "已發貨" : "待發貨"}｜${m.shipDate || "-"}</div>
-          ${owner ? `<div style="display:flex;gap:4px">
-            <button type="button" data-action="ship" data-id="${m.id}">切換發貨</button>
-            <button type="button" data-action="del" data-id="${m.id}">刪除</button>
-          </div>` : ""}
-        </div>
-      `).join("") || "<div>無品項</div>";
-
-      const y = cal.getFullYear(), m = cal.getMonth(), first = new Date(y, m, 1).getDay(), days = new Date(y, m + 1, 0).getDate();
-      document.getElementById("calTitle").textContent = `${y} / ${m + 1} 發貨日曆`;
-      let cells = "";
-      for (let i = 0; i < first; i++) cells += `<div class="day"></div>`;
-      for (let d = 1; d <= days; d++) {
-        const key = `${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
-        const hits = db.merch.filter(x => x.shipDate === key).map(x => `<div>• ${x.title}</div>`).join("");
-        cells += `<div class="day"><b>${d}</b>${hits}</div>`;
-      }
-      document.getElementById("calGrid").innerHTML = cells;
-
-      if (db.user) {
-        document.getElementById("buyMerch").innerHTML = db.merch.map(x => `<option value="${x.id}">${x.title}</option>`).join("");
-        const mine = db.purchases.filter(p => p.user === db.user);
-        document.getElementById("myPurchases").innerHTML = mine.map(p => `<div>• ${p.title}（${p.channel || "-"}）</div>`).join("") || "尚無紀錄";
-      } else {
-        document.getElementById("myPurchases").textContent = "請先登入查看個人購買紀錄。";
-      }
-
-      document.getElementById("notifList").innerHTML = db.notifs.map(n => `<div>${n.read ? "" : "🔴 "}${n.t}</div>`).join("") || "無通知";
-    }
-
-    document.getElementById("list").addEventListener("click", (e) => {
-      const btn = e.target.closest("button[data-action]");
-      if (!btn || !isOwner()) return;
-      const id = btn.dataset.id;
-      const m = db.merch.find(x => x.id === id);
-      if (!m) return;
-      if (btn.dataset.action === "ship") {
-        m.shipStatus = m.shipStatus === "shipped" ? "pending" : "shipped";
-        if (m.shipStatus === "shipped") db.notifs.unshift({ t: `${m.title} 已發貨`, read: false });
-      } else if (btn.dataset.action === "del") {
-        db.merch = db.merch.filter(x => x.id !== id);
-      }
-      save(); render();
+    window.addEventListener("error", (ev) => {
+      const bar = document.getElementById("errBar");
+      if (bar) bar.textContent = "腳本錯誤：" + (ev.message || "未知錯誤");
     });
 
-    document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => {
-      document.querySelectorAll("#tabs button").forEach(x => x.classList.remove("active"));
-      b.classList.add("active"); tab = b.dataset.tab; render();
-    }));
-    document.getElementById("memberFilter").addEventListener("change", render);
-    document.getElementById("notifBtn").addEventListener("click", () => { showNotif = !showNotif; db.notifs.forEach(n => n.read = true); save(); render(); });
-    document.getElementById("prevM").addEventListener("click", () => { cal.setMonth(cal.getMonth() - 1); render(); });
-    document.getElementById("nextM").addEventListener("click", () => { cal.setMonth(cal.getMonth() + 1); render(); });
+    window.addEventListener("DOMContentLoaded", () => {
+      const DB_KEY = "tnt_simple_v3";
+      const OWNER = "immelody_y7", OWNER_PW = "585shock139";
+      const STAGE_NAME = { upcoming:"即將上新", hot:"熱賣中", archive:"上新紀錄" };
 
-    const authBox = document.getElementById("authBox");
-    document.getElementById("openAuth").addEventListener("click", () => authBox.classList.add("show"));
-    document.getElementById("closeAuth").addEventListener("click", () => authBox.classList.remove("show"));
-    document.getElementById("logoutBtn").addEventListener("click", () => { db.user = null; save(); render(); });
-    document.getElementById("mLogin").addEventListener("click", () => { mode = "login"; mLogin.classList.add("active"); mReg.classList.remove("active"); authOk.textContent = "登入"; });
-    document.getElementById("mReg").addEventListener("click", () => { mode = "reg"; mReg.classList.add("active"); mLogin.classList.remove("active"); authOk.textContent = "註冊"; });
+      const seed = () => ({
+        user: null,
+        users: [{ u: OWNER, p: OWNER_PW }],
+        merch: [
+          { id:"1", title:"加冕禮應援棒", member:"團款", stage:"hot", shipDate:"2026-12-26", shipStatus:"pending", image:"" },
+          { id:"2", title:"宋亞軒生日拍立得", member:"宋亞軒", stage:"upcoming", shipDate:"2027-01-20", shipStatus:"pending", image:"" },
+          { id:"3", title:"三專寫真書", member:"團款", stage:"archive", shipDate:"2026-12-02", shipStatus:"shipped", image:"" }
+        ],
+        purchases: [],
+        notifs: [{ t:"三專寫真書已發貨", read:false }]
+      });
 
-    document.getElementById("authForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const u = document.getElementById("uInput").value.trim(), p = document.getElementById("pInput").value;
-      if (mode === "reg") {
-        if (u.toLowerCase() === OWNER.toLowerCase() || db
+      let db = seed();
+      try {
+        const raw = localStorage.getItem(DB_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.merch)) db = { ...seed(), ...parsed };
+        }
+      } catch (_) {
+        try { localStorage.removeItem(DB_KEY); } catch (_) {}
+      }
+
+      let tab = "upcoming", mode = "login", showNotif = false, cal = new Date(2026, 11, 1);
+      const save = () => { try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch (_) {} };
+      const isOwner = () => Boolean(db.user && db.user.toLowerCase() === OWNER.toLowerCase());
+      const esc = (s) => String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+      function render() {
+        const owner = isOwner();
+        document.getElementById("userLabel").textContent = db.user ? (owner ? `${db.user} (站長)` : db.user) : "未登入";
+        document.getElementById("openAuth").classList.toggle("hide", Boolean(db.user));
+        document.getElementById("logoutBtn").classList.toggle("hide", !db.user);
+        document.getElementById("unread").textContent = db.notifs.filter(n => !n.read).length;
+
+        document.getElementById("catalogCard").classList.toggle("hide", tab === "shipping" || tab === "profile");
+        document.getElementById("calCard").classList.toggle("hide", tab !== "shipping");
+        document.getElementById("profileCard").classList.toggle("hide", tab !== "profile");
+        document.getElementById("notifCard").classList.toggle("hide", !showNotif);
+        document.getElementById("adminBox").classList.toggle("hide", !owner);
+        document.getElementById("buyArea").classList.toggle("hide", !db.user);
+
+        const f = document.getElementById("memberFilter").value;
+        document.getElementById("title").textContent = STAGE_NAME[tab] || "";
+        const items = db.merch.filter(m => m.stage === tab && (!f || m.member === f));
+        document.getElementById("list").innerHTML = items.map(m => {
+          const imgHtml = m.image
+            ? `<div class="thumb"><img src="${esc(m.image)}" alt="${esc(m.title)}" /></div>`
+            : `<div class="thumb">TNT MERCH</div>`;
+          return `
+            <div class="item">
+              ${imgHtml}
+              <strong>${esc(m.title)}</strong>
+              <div>${esc(m.member)}｜${m.shipStatus === "shipped" ? "已發貨" : "待發貨"}｜${esc(m.shipDate || "-")}</div>
+              ${owner ? `<div style="display:flex;gap:4px">
+                <button type="button" data-action="ship" data-id="${esc(m.id)}">切換發貨</button>
+                <button type="button" data-action="del" data-id="${esc(m.id)}">刪除</button>
+              </div>` : ""}
+            </div>`;
+        }).join("") || "<div>無品項</div>";
+
+        const y = cal.getFullYear(), m = cal.getMonth(), first = new Date(y, m, 1).getDay(), days = new Date(y, m + 1, 0).getDate();
+        document.getElementById("calTitle").textContent = `${y} / ${m + 1} 發貨日曆`;
+        let cells = "";
+        for (let i = 0; i < first; i++) cells += `<div class="day"></div>`;
+        for (let d = 1; d <= days; d++) {
+          const key = `${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+          const hits = db.merch.filter(x => x.shipDate === key).map(x => `<div>• ${esc(x.title)}</div>`).join("");
+          cells += `<div class="day"><b>${d}</b>${hits}</div>`;
+        }
+        document.getElementById("calGrid").innerHTML = cells;
+
+        if (db.user) {
+          document.getElementById("buyMerch").innerHTML = db.merch.map(x => `<option value="${esc(x.id)}">${esc(x.title)}</option>`).join("");
+          const mine = db.purchases.filter(p => p.user === db.user);
+          document.getElementById("myPurchases").innerHTML = mine.map(p => `<div>• ${esc(p.title)}（${esc(p.channel || "-")}）</div>`).join("") || "尚無紀錄";
+        } else {
+          document.getElementById("myPurchases").textContent = "請先登入查看個人購買紀錄。";
+        }
+
+        document.getElementById("notifList").innerHTML = db.notifs.map(n => `<div>${n.read ? "" : "🔴 "}${esc(n.t)}</div>`).join("") || "無通知";
+      }
+
+      document.getElementById("list").addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-action]");
+        if (!btn || !isOwner()) return;
+        const m = db.merch.find(x => x.id === btn.dataset.id);
+        if (!m) return;
+        if (btn.dataset.action === "ship") {
+          m.shipStatus = m.shipStatus === "shipped" ? "pending" : "shipped";
+          if (m.shipStatus === "shipped") db.notifs.unshift({ t: `${m.title} 已發貨`, read: false });
+        } else if (btn.dataset.action === "del") {
+          db.merch = db.merch.filter(x => x.id !== m.id);
+        }
+        save(); render();
+      });
+
+      document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => {
+        document.querySelectorAll("#tabs button").forEach(x => x.classList.remove("active"));
+        b.classList.add("active"); tab = b.dataset.tab; render();
+      }));
+      document.getElementById("memberFilter").addEventListener("change", render);
+      document.getElementById("notifBtn").addEventListener("click", () => { showNotif = !showNotif; db.notifs.forEach(n => n.read = true); save(); render(); });
+      document.getElementById("prevM").addEventListener("click", () => { cal.setMonth(cal.getMonth() - 1); render(); });
+      document.getElementById("nextM").addEventListener("click", () => { cal.setMonth(cal.getMonth() + 1); render(); });
+
+      const authBox = document.getElementById("authBox");
+      const mLogin = document.getElementById("mLogin"), mReg = document.getElementById("mReg"), authOk = document.getElementById("authOk");
+      document.getElementById("openAuth").addEventListener("click", () => authBox.classList.add("show"));
+      document.getElementById("closeAuth").addEventListener("click", () => authBox.classList.remove("show"));
+      document.getElementById("logoutBtn").addEventListener("click", () => { db.user = null; save(); render(); });
+      mLogin.addEventListener("click", () => { mode = "login"; mLogin.classList.add("active"); mReg.classList.remove("active"); authOk.textContent = "登入"; });
+      mReg.addEventListener("click", () => { mode = "reg"; mReg.classList.add("active"); mLogin.classList.remove("active"); authOk.textContent = "註冊"; });
+
+      document.getElementById("authForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const u = document.getElementById("uInput").value.trim(), p = document.getElementById("pInput").value;
+        if (mode === "reg") {
+          if (u.toLowerCase() === OWNER.toLowerCase() || db.users.some(x => x.u.toLowerCase() === u.toLowerCase())) return alert("帳號不可用或已存在");
+          db.users.push({ u, p }); db.user = u;
+        } else {
+          const found = db.users.find(x => x.u.toLowerCase() === u.toLowerCase() && x.p === p);
+          if (!found) return alert("帳號或密碼錯誤");
+          db.user = found.u;
+        }
+        save(); authBox.classList.remove("show"); e.target.reset(); render();
+      });
+
+      document.getElementById("addForm").addEventListener("submit", (e) => {
+        e.preventDefault(); if (!isOwner()) return;
+        const fd = new FormData(e.target);
+        db.merch.unshift({ id: String(Date.now()), title: String(fd.get("title") || "").trim(), member: String(fd.get("member") || "團款"), stage: String(fd.get("stage") || "upcoming"), shipDate: String(fd.get("shipDate") || ""), shipStatus: "pending", image: String(fd.get("image") || "").trim() });
+        save(); e.target.reset(); render();
+      });
+
+      document.getElementById("buyForm").addEventListener("submit", (e) => {
+        e.preventDefault(); if (!db.user) return;
+        const mObj = db.merch.find(x => x.id === document.getElementById("buyMerch").value);
+        db.purchases.unshift({ user: db.user, title: mObj ? mObj.title : "品項", channel: document.getElementById("buyChannel").value });
+        save(); document.getElementById("buyChannel").value = ""; render();
+      });
+
+      render();
+    });
+  </script>
+</body>
+</html>
