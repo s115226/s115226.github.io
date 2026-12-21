@@ -30,6 +30,7 @@
     #authBox{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:99}
     #authBox.show{display:flex}
     #authBox form{background:#dfd4b4;border:1px solid #b8a572;border-radius:10px;padding:16px;width:300px;display:grid;gap:8px}
+    #err{color:#991b1b;font-size:12px;padding:6px 16px}
   </style>
 </head>
 <body>
@@ -48,6 +49,7 @@
       <button type="button" id="logoutBtn" class="hide">登出</button>
     </div>
   </header>
+  <div id="err"></div>
 
   <main>
     <section class="card hide" id="catalogCard">
@@ -55,11 +57,9 @@
         <h3 id="title" style="margin:0">即將上新</h3>
         <select id="memberFilter">
           <option value="">全部成員</option>
-          <option value="團款">團款</option>
-          <option value="馬嘉祺">馬嘉祺</option><option value="丁程鑫">丁程鑫</option>
-          <option value="宋亞軒">宋亞軒</option><option value="劉耀文">劉耀文</option>
-          <option value="張真源">張真源</option><option value="嚴浩翔">嚴浩翔</option>
-          <option value="賀峻霖">賀峻霖</option>
+          <option value="團款">團款</option><option value="馬嘉祺">馬嘉祺</option><option value="丁程鑫">丁程鑫</option>
+          <option value="宋亞軒">宋亞軒</option><option value="劉耀文">劉耀文</option><option value="張真源">張真源</option>
+          <option value="嚴浩翔">嚴浩翔</option><option value="賀峻霖">賀峻霖</option>
         </select>
       </div>
       <div class="grid" id="list"></div>
@@ -92,7 +92,6 @@
           <label class="upload-btn">上傳圖片 <input type="file" id="imgFile" accept="image/*" hidden /></label>
           <button type="submit" class="primary">新增</button>
         </form>
-
         <form class="form-grid" id="editForm">
           <select id="editSelect"></select>
           <input id="editTitle" placeholder="編輯品項名稱" />
@@ -131,9 +130,101 @@
   </div>
 
   <script>
-    const KEY="tnt_cal_v10",OWNER="immelody_y7",PW="585shock139";
-    const STAGE={upcoming:"即將上新",hot:"熱賣中",archive:"上新紀錄"};
-    let db={user:null,users:[{u:OWNER,p:PW}],merch:[],purchases:[],notifs:[]};
-    try{const r=localStorage.getItem(KEY);if(r){const p=JSON.parse(r);if(p&&Array.isArray(p.merch))db=Object.assign(db,p)}}catch(_){}
-    let tab="shipping",mode="login",showNotif=false,cal=new Date(2026,11,1),uploaded="";
-    const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch(_){alert("
+    window.onerror = function (msg, url, line) {
+      var el = document.getElementById("err");
+      if (el) el.textContent = "錯誤：" + msg + " (第 " + line + " 行)";
+    };
+
+    (function () {
+      var KEY = "tnt_cal_v11", OWNER = "immelody_y7", PW = "585shock139";
+      var STAGE = { upcoming: "即將上新", hot: "熱賣中", archive: "上新紀錄" };
+      var db = { user: null, users: [{ u: OWNER, p: PW }], merch: [], purchases: [], notifs: [] };
+
+      try {
+        var raw = localStorage.getItem(KEY);
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (parsed && parsed.merch) {
+            db.user = parsed.user || null;
+            db.users = parsed.users || db.users;
+            db.merch = parsed.merch;
+            db.purchases = parsed.purchases || [];
+            db.notifs = parsed.notifs || [];
+          }
+        }
+      } catch (e) {}
+
+      var tab = "shipping", mode = "login", showNotif = false, cal = new Date(2026, 11, 1), uploaded = "";
+
+      function save() {
+        try { localStorage.setItem(KEY, JSON.stringify(db)); return true; }
+        catch (e) { alert("圖片太大，請換小一點的圖片"); return false; }
+      }
+      function isOwner() { return Boolean(db.user && db.user.toLowerCase() === OWNER.toLowerCase()); }
+      function esc(s) {
+        return String(s || "").replace(/[&<>"']/g, function (c) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+        });
+      }
+
+      function drawCal() {
+        var grid = document.getElementById("calGrid");
+        if (!grid) return;
+        var y = cal.getFullYear(), m = cal.getMonth();
+        var first = new Date(y, m, 1).getDay();
+        var days = new Date(y, m + 1, 0).getDate();
+        document.getElementById("calTitle").textContent = y + " / " + (m + 1) + " 發貨日曆";
+        var html = "";
+        for (var i = 0; i < first; i++) html += '<div class="day empty"></div>';
+        for (var d = 1; d <= days; d++) {
+          var key = y + "-" + String(m + 1).padStart(2, "0") + "-" + String(d).padStart(2, "0");
+          var list = "";
+          for (var j = 0; j < db.merch.length; j++) {
+            var x = db.merch[j];
+            if (x.shipDate === key) {
+              list += '<div class="cal-item">' + (x.image ? '<img src="' + esc(x.image) + '" alt="">' : "") + "<span>" + esc(x.title) + "</span></div>";
+            }
+          }
+          html += '<div class="day"><b>' + d + "</b>" + list + "</div>";
+        }
+        grid.innerHTML = html;
+      }
+
+      function loadEdit(id) {
+        var m = null, i;
+        for (i = 0; i < db.merch.length; i++) if (db.merch[i].id === id) m = db.merch[i];
+        if (!m && db.merch.length) m = db.merch[0];
+        if (!m) return;
+        document.getElementById("editSelect").value = m.id;
+        document.getElementById("editTitle").value = m.title;
+        document.getElementById("editStage").value = m.stage;
+        document.getElementById("editShip").value = m.shipStatus;
+        document.getElementById("editDate").value = m.shipDate || "";
+      }
+
+      function render() {
+        var owner = isOwner();
+        document.getElementById("userLabel").textContent = db.user ? (owner ? db.user + " (站長)" : db.user) : "未登入";
+        document.getElementById("openAuth").classList.toggle("hide", Boolean(db.user));
+        document.getElementById("logoutBtn").classList.toggle("hide", !db.user);
+        var unread = 0, i;
+        for (i = 0; i < db.notifs.length; i++) if (!db.notifs[i].read) unread++;
+        document.getElementById("unread").textContent = unread;
+
+        document.getElementById("catalogCard").classList.toggle("hide", tab === "shipping" || tab === "profile");
+        document.getElementById("calCard").classList.toggle("hide", tab !== "shipping");
+        document.getElementById("profileCard").classList.toggle("hide", tab !== "profile");
+        document.getElementById("notifCard").classList.toggle("hide", !showNotif);
+        document.getElementById("adminBox").classList.toggle("hide", !owner);
+
+        drawCal();
+
+        var f = document.getElementById("memberFilter").value;
+        document.getElementById("title").textContent = STAGE[tab] || "";
+        var itemsHtml = "";
+        for (i = 0; i < db.merch.length; i++) {
+          var m = db.merch[i];
+          if (m.stage === tab && (!f || m.member === f)) {
+            itemsHtml += '<div class="item"><div class="thumb">' + (m.image ? '<img src="' + esc(m.image) + '" alt="">' : "無圖片") + "</div>" +
+              "<strong>" + esc(m.title) + "</strong>" +
+              "<div>" + esc(m.member) + "｜" + (m.shipStatus === "shipped" ? "已發貨" : "待發貨") + "｜" + esc(
