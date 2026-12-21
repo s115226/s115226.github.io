@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TNT 時代少年團｜周邊日曆與共編帳本</title>
+  <title>TNT 時代少年團｜周邊日曆與帳本</title>
   <style>
     :root {
       --bg: #0d1017; --card: #161b26; --card2: #1d2433; --border: #2c354a;
@@ -45,8 +45,8 @@
 <body>
   <header>
     <div>
-      <strong>TNT 時代少年團｜周邊共編日曆</strong>
-      <div class="muted">公開商品庫留變更紀錄・發貨自動通知・個人主頁獨立記帳</div>
+      <strong>TNT 時代少年團｜周邊日曆與帳本</strong>
+      <div class="muted">上新與發貨由站長維護・發貨自動通知・個人主頁獨立記帳</div>
     </div>
     <nav class="nav" id="navTabs">
       <button class="active" data-tab="upcoming">即將上新</button>
@@ -64,32 +64,6 @@
   </header>
 
   <main>
-    <section class="card" id="adminFormCard">
-      <div class="row" style="margin-bottom:10px">
-        <h3 style="margin:0">新增公開周邊（會寫入變更紀錄）</h3>
-        <span class="muted" id="roleHint"></span>
-      </div>
-      <form class="grid-form" id="merchForm">
-        <input name="title" placeholder="品項名稱（如：巡演應援棒）" required />
-        <select name="member">
-          <option value="團款">團款</option>
-          <option value="馬嘉祺">馬嘉祺</option><option value="丁程鑫">丁程鑫</option>
-          <option value="宋亞軒">宋亞軒</option><option value="劉耀文">劉耀文</option>
-          <option value="張真源">張真源</option><option value="嚴浩翔">嚴浩翔</option>
-          <option value="賀峻霖">賀峻霖</option>
-        </select>
-        <select name="stage">
-          <option value="upcoming">即將上新</option>
-          <option value="hot">熱賣中</option>
-          <option value="archive">上新紀錄</option>
-        </select>
-        <input type="date" name="releaseDate" />
-        <input type="date" name="shipDate" />
-        <input type="number" name="price" placeholder="官方定價" min="0" value="0" />
-        <button class="primary" type="submit">發布並留紀錄</button>
-      </form>
-    </section>
-
     <section class="card" id="catalogSection">
       <div class="row" style="margin-bottom:12px">
         <h3 id="sectionTitle" style="margin:0"></h3>
@@ -116,7 +90,32 @@
     </section>
 
     <section class="card" id="profileSection" style="display:none">
-      <h3 style="margin-top:0">我的主頁｜個人購買紀錄</h3>
+      <h3 style="margin-top:0">我的主頁</h3>
+
+      <div id="adminMerchPanel" style="display:none;margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid var(--border)">
+        <h4 style="margin:0 0 10px">站長專屬｜新增／管理公開周邊品項</h4>
+        <form class="grid-form" id="merchForm">
+          <input name="title" placeholder="品項名稱（如：巡演應援棒）" required />
+          <select name="member">
+            <option value="團款">團款</option>
+            <option value="馬嘉祺">馬嘉祺</option><option value="丁程鑫">丁程鑫</option>
+            <option value="宋亞軒">宋亞軒</option><option value="劉耀文">劉耀文</option>
+            <option value="張真源">張真源</option><option value="嚴浩翔">嚴浩翔</option>
+            <option value="賀峻霖">賀峻霖</option>
+          </select>
+          <select name="stage">
+            <option value="upcoming">即將上新</option>
+            <option value="hot">熱賣中</option>
+            <option value="archive">上新紀錄</option>
+          </select>
+          <input type="date" name="releaseDate" />
+          <input type="date" name="shipDate" />
+          <input type="number" name="price" placeholder="官方定價" min="0" value="0" />
+          <button class="primary" type="submit">新增品項</button>
+        </form>
+      </div>
+
+      <h4 style="margin:0 0 10px">個人購買紀錄</h4>
       <div id="profileLocked" class="muted" style="margin-bottom:12px">請先登入帳號，才能建立與查看自己的購買紀錄。</div>
       <form class="grid-form" id="purchaseForm" style="margin-bottom:14px;display:none">
         <select name="merchId" id="purchaseMerchSelect"></select>
@@ -142,11 +141,6 @@
       </div>
       <div class="log-box" id="notifList"></div>
     </section>
-
-    <section class="card">
-      <h3 style="margin-top:0">每次更改紀錄（Audit Log）</h3>
-      <div class="log-box" id="auditList"></div>
-    </section>
   </main>
 
   <dialog id="authDialog">
@@ -155,20 +149,21 @@
       <button type="button" id="modeRegister">建立新帳號</button>
     </div>
     <form id="authForm" style="display:grid;gap:10px">
-      <input name="username" placeholder="帳號（英數或暱稱，至少 3 字）" required />
-      <input name="password" type="password" placeholder="密碼（至少 6 字）" required />
+      <input name="username" placeholder="帳號" required />
+      <input name="password" type="password" placeholder="密碼" required />
       <div class="row" style="margin-top:4px">
         <button type="button" id="closeAuthBtn">取消</button>
         <button type="submit" class="primary" id="authSubmitBtn">登入</button>
       </div>
     </form>
-    <div class="muted" style="margin-top:10px">預設測試站長帳號：<code>admin</code> / <code>tnt1234</code></div>
   </dialog>
 
   <div class="toast" id="toast"></div>
 
   <script>
-    const KEY = "tnt_merch_platform_v2";
+    const KEY = "tnt_merch_platform_v3";
+    const OWNER_USERNAME = "immelody_y7";
+    const OWNER_PASS = "585shock139";
     const STAGE_MAP = { upcoming: "即將上新", hot: "熱賣中", archive: "上新紀錄" };
     const SHIP_MAP = { pending: "待發貨", shipped: "已發貨", arrived: "已到貨" };
 
@@ -179,19 +174,13 @@
 
     const defaultState = () => ({
       sessionUserId: null,
-      users: [
-        // 示範用：首次載入時由 initUsers() 填入 admin 雜湊密碼
-        { id: "u_admin", username: "admin", passwordHash: "", role: "admin" }
-      ],
+      users: [{ id: "u_owner", username: OWNER_USERNAME, passwordHash: "", role: "admin" }],
       merch: [
         { id: "m1", title: "加冕禮演唱會應援棒", member: "團款", stage: "hot", releaseDate: "2026-12-15", shipDate: "2026-12-26", price: 168, shipStatus: "pending" },
         { id: "m2", title: "宋亞軒生日拍立得套組", member: "宋亞軒", stage: "upcoming", releaseDate: "2026-12-28", shipDate: "2027-01-20", price: 88, shipStatus: "pending" },
         { id: "m3", title: "三專實體寫真書", member: "團款", stage: "archive", releaseDate: "2026-11-10", shipDate: "2026-12-02", price: 128, shipStatus: "arrived" }
       ],
       purchases: [],
-      auditLogs: [
-        { id: "a1", time: "2026-12-20 10:00", actor: "系統", action: "建立", summary: "加冕禮演唱會應援棒（熱賣中）" }
-      ],
       notifications: [
         { id: "n1", time: "2026-12-18 14:20", title: "三專實體寫真書已更新物流狀態", read: false }
       ]
@@ -207,22 +196,15 @@
 
     const save = () => localStorage.setItem(KEY, JSON.stringify(state));
     const currentUser = () => state.users.find(u => u.id === state.sessionUserId) || null;
+    const isOwner = () => {
+      const u = currentUser();
+      return Boolean(u && u.role === "admin" && u.username.toLowerCase() === OWNER_USERNAME.toLowerCase());
+    };
     const toast = (msg) => {
       const el = document.getElementById("toast");
       el.textContent = msg; el.style.display = "block";
       clearTimeout(window._t); window._t = setTimeout(() => el.style.display = "none", 3200);
     };
-
-    function addAudit(action, summary) {
-      const u = currentUser();
-      state.auditLogs.unshift({
-        id: crypto.randomUUID(),
-        time: new Date().toLocaleString("zh-TW", { hour12: false }),
-        actor: u ? `${u.username} (${u.role})` : "訪客",
-        action,
-        summary
-      });
-    }
 
     function broadcastShippingNotice(item) {
       state.notifications.unshift({
@@ -236,17 +218,15 @@
 
     function renderHeader() {
       const u = currentUser();
-      document.getElementById("currentUserBadge").textContent = u ? `${u.username}（${u.role}）` : "尚未登入";
+      document.getElementById("currentUserBadge").textContent = u ? (isOwner() ? `${u.username}（站長）` : u.username) : "尚未登入";
       document.getElementById("openAuthBtn").style.display = u ? "none" : "inline-block";
       document.getElementById("logoutBtn").style.display = u ? "inline-block" : "none";
       document.getElementById("unreadCount").textContent = state.notifications.filter(n => !n.read).length;
-      document.getElementById("roleHint").textContent = !u
-        ? "未登入也可瀏覽；建議登入後再發布或記帳"
-        : u.role === "admin" ? "站長帳號：可發布公開商品與發貨通知" : "一般帳號：公開修改會留名，個人帳本獨立";
     }
 
     function renderCatalog() {
       const memberFilter = document.getElementById("memberFilter").value;
+      const owner = isOwner();
       document.getElementById("sectionTitle").textContent = STAGE_MAP[tab] || "";
       const list = state.merch.filter(m => m.stage === tab && (!memberFilter || m.member === memberFilter));
       document.getElementById("catalogGrid").innerHTML = list.length ? list.map(m => `
@@ -255,10 +235,13 @@
           <div class="muted">上新：${m.releaseDate || "-"}｜發貨：${m.shipDate || "-"}｜定價：¥${m.price}</div>
           <div class="row">
             <span class="badge">物流：${SHIP_MAP[m.shipStatus]}</span>
-            <div class="row">
-              <button onclick="cycleStage('${m.id}')">切換分頁</button>
-              <button onclick="cycleShip('${m.id}')">更新發貨</button>
-            </div>
+            ${owner ? `
+              <div class="row">
+                <button onclick="cycleStage('${m.id}')">切換分頁</button>
+                <button onclick="cycleShip('${m.id}')">更新發貨</button>
+                <button onclick="deleteMerch('${m.id}')">刪除</button>
+              </div>
+            ` : ""}
           </div>
         </div>
       `).join("") : `<div class="muted">目前沒有符合的品項</div>`;
@@ -273,152 +256,4 @@
       let html = "";
       for (let i = 0; i < first; i++) html += `<div class="day muted"></div>`;
       for (let d = 1; d <= days; d++) {
-        const key = `${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
-        const matches = state.merch.filter(x => x.shipDate === key);
-        html += `<div class="day"><strong>${d}</strong>${matches.map(x => `<span class="pill">${x.member}：${x.title}</span>`).join("")}</div>`;
-      }
-      document.getElementById("calGrid").innerHTML = html;
-    }
-
-    function renderProfile() {
-      const u = currentUser();
-      document.getElementById("profileLocked").style.display = u ? "none" : "block";
-      document.getElementById("purchaseForm").style.display = u ? "grid" : "none";
-      if (!u) {
-        document.getElementById("myStats").textContent = "";
-        document.getElementById("myPurchasesBody").innerHTML = "";
-        return;
-      }
-      document.getElementById("purchaseMerchSelect").innerHTML = state.merch.map(m => `<option value="${m.id}">${m.member} - ${m.title}</option>`).join("");
-      const mine = state.purchases.filter(p => p.userId === u.id);
-      const total = mine.reduce((s, p) => s + Number(p.paid || 0), 0);
-      document.getElementById("myStats").textContent = `帳號 ${u.username} 已記帳 ${mine.length} 筆，累計實付 ¥${total}`;
-      document.getElementById("myPurchasesBody").innerHTML = mine.map(p => {
-        const m = state.merch.find(x => x.id === p.merchId) || { title: "已刪除品項", shipStatus: "pending" };
-        return `<tr><td>${m.title}</td><td>${p.qty}</td><td>¥${p.paid}</td><td>${p.channel || "-"}</td><td>${p.tracking || "-"}</td><td>${SHIP_MAP[m.shipStatus]}</td></tr>`;
-      }).join("");
-    }
-
-    function renderLogs() {
-      document.getElementById("notifList").innerHTML = state.notifications.map(n =>
-        `<div>${n.read ? "" : "🔴 "}<strong>[${n.time}]</strong> ${n.title}</div>`
-      ).join("") || `<div class="muted">尚無通知</div>`;
-      document.getElementById("auditList").innerHTML = state.auditLogs.map(a =>
-        `<div><strong>[${a.time}]</strong> ${a.actor}・${a.action}：${a.summary}</div>`
-      ).join("");
-    }
-
-    window.cycleStage = (id) => {
-      const order = ["upcoming", "hot", "archive"];
-      const item = state.merch.find(x => x.id === id);
-      const prev = item.stage;
-      item.stage = order[(order.indexOf(prev) + 1) % order.length];
-      addAudit("改分頁", `${item.title}：${STAGE_MAP[prev]} → ${STAGE_MAP[item.stage]}`);
-      save(); renderAll();
-    };
-
-    window.cycleShip = (id) => {
-      const order = ["pending", "shipped", "arrived"];
-      const item = state.merch.find(x => x.id === id);
-      const prev = item.shipStatus;
-      item.shipStatus = order[(order.indexOf(prev) + 1) % order.length];
-      addAudit("改發貨", `${item.title}：${SHIP_MAP[prev]} → ${SHIP_MAP[item.shipStatus]}`);
-      if (item.shipStatus === "shipped") broadcastShippingNotice(item);
-      save(); renderAll();
-    };
-
-    function renderAll() {
-      renderHeader();
-      const isCal = tab === "shipping", isProf = tab === "profile";
-      document.getElementById("catalogSection").style.display = (!isCal && !isProf) ? "block" : "none";
-      document.getElementById("calendarSection").style.display = isCal ? "block" : "none";
-      document.getElementById("profileSection").style.display = isProf ? "block" : "none";
-      document.getElementById("notifSection").style.display = showNotif ? "block" : "none";
-      renderCatalog(); renderCalendar(); renderProfile(); renderLogs();
-    }
-
-    const authDialog = document.getElementById("authDialog");
-    document.getElementById("openAuthBtn").onclick = () => authDialog.showModal();
-    document.getElementById("closeAuthBtn").onclick = () => authDialog.close();
-    document.getElementById("logoutBtn").onclick = () => { state.sessionUserId = null; save(); renderAll(); toast("已登出"); };
-    document.getElementById("modeLogin").onclick = () => { authMode = "login"; modeLogin.classList.add("active"); modeRegister.classList.remove("active"); authSubmitBtn.textContent = "登入"; };
-    document.getElementById("modeRegister").onclick = () => { authMode = "register"; modeRegister.classList.add("active"); modeLogin.classList.remove("active"); authSubmitBtn.textContent = "建立帳號"; };
-
-    document.getElementById("authForm").onsubmit = async (e) => {
-      e.preventDefault();
-      const fd = new FormData(e.target);
-      const username = fd.get("username").trim();
-      const password = fd.get("password");
-      if (username.length < 3 || password.length < 6) return toast("帳號至少 3 字、密碼至少 6 字");
-      const passwordHash = await hashPassword(password);
-
-      if (authMode === "register") {
-        if (state.users.some(u => u.username.toLowerCase() === username.toLowerCase())) return toast("此帳號已被註冊");
-        const user = { id: crypto.randomUUID(), username, passwordHash, role: "member" };
-        state.users.push(user);
-        state.sessionUserId = user.id;
-        save(); authDialog.close(); e.target.reset(); renderAll(); toast(`歡迎 ${username}，帳號已建立`);
-      } else {
-        const user = state.users.find(u => u.username.toLowerCase() === username.toLowerCase() && u.passwordHash === passwordHash);
-        if (!user) return toast("帳號或密碼錯誤");
-        state.sessionUserId = user.id;
-        save(); authDialog.close(); e.target.reset(); renderAll(); toast(`已登入：${username}`);
-      }
-    };
-
-    document.querySelectorAll("#navTabs button").forEach(b => b.onclick = () => {
-      document.querySelectorAll("#navTabs button").forEach(x => x.classList.remove("active"));
-      b.classList.add("active"); tab = b.dataset.tab; renderAll();
-    });
-    document.getElementById("memberFilter").onchange = renderCatalog;
-    document.getElementById("notifBtn").onclick = () => { showNotif = !showNotif; renderAll(); };
-    document.getElementById("markAllRead").onclick = () => { state.notifications.forEach(n => n.read = true); save(); renderAll(); };
-    document.getElementById("prevMonth").onclick = () => { calDate.setMonth(calDate.getMonth() - 1); renderCalendar(); };
-    document.getElementById("nextMonth").onclick = () => { calDate.setMonth(calDate.getMonth() + 1); renderCalendar(); };
-
-    document.getElementById("merchForm").onsubmit = (e) => {
-      e.preventDefault();
-      const fd = new FormData(e.target);
-      const item = {
-        id: crypto.randomUUID(),
-        title: fd.get("title").trim(),
-        member: fd.get("member"),
-        stage: fd.get("stage"),
-        releaseDate: fd.get("releaseDate"),
-        shipDate: fd.get("shipDate"),
-        price: Number(fd.get("price") || 0),
-        shipStatus: "pending"
-      };
-      state.merch.unshift(item);
-      addAudit("新增", `${item.member} - ${item.title}（${STAGE_MAP[item.stage]}）`);
-      save(); e.target.reset(); renderAll(); toast("已發布並寫入變更紀錄");
-    };
-
-    document.getElementById("purchaseForm").onsubmit = (e) => {
-      e.preventDefault();
-      const u = currentUser();
-      if (!u) return toast("請先登入");
-      const fd = new FormData(e.target);
-      state.purchases.unshift({
-        id: crypto.randomUUID(),
-        userId: u.id,
-        merchId: fd.get("merchId"),
-        qty: Number(fd.get("qty") || 1),
-        paid: Number(fd.get("paid") || 0),
-        channel: fd.get("channel").trim(),
-        tracking: fd.get("tracking").trim()
-      });
-      save(); e.target.reset(); renderAll(); toast("已新增到你的主頁");
-    };
-
-    (async () => {
-      const admin = state.users.find(u => u.username === "admin");
-      if (admin && !admin.passwordHash) {
-        admin.passwordHash = await hashPassword("tnt1234");
-        save();
-      }
-      renderAll();
-    })();
-  </script>
-</body>
-</html>
+        const
