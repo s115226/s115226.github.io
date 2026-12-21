@@ -6,38 +6,38 @@
   <title>TNT 時代少年團｜周邊日曆與帳本</title>
   <style>
     :root {
-      --bg:#fffdf5; --card:#fff9e4; --card2:#fef3c7; --border:#e6cf8a;
-      --text:#3b2f16; --muted:#7c6a43; --accent:#d97706; --accent2:#15803d;
+      --bg:#ebe3cb; --card:#dfd4b4; --card2:#d5c79e; --border:#b8a572;
+      --text:#382c16; --muted:#6b5b3b; --accent:#b45309; --accent2:#166534;
     }
     * { box-sizing:border-box; }
     body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); }
-    header { display:flex; flex-wrap:wrap; gap:12px; justify-content:space-between; align-items:center; padding:14px 20px; border-bottom:1px solid var(--border); background:#fef6d8; position:sticky; top:0; z-index:10; }
+    header { display:flex; flex-wrap:wrap; gap:12px; justify-content:space-between; align-items:center; padding:14px 20px; border-bottom:1px solid var(--border); background:#dfd4b4; position:sticky; top:0; z-index:10; }
     .nav,.user-bar,.row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
     .row { justify-content:space-between; }
-    button,select,input { background:#fffdf7; color:var(--text); border:1px solid var(--border); border-radius:8px; padding:8px 12px; font-size:0.9rem; }
+    button,select,input { background:#f3ecda; color:var(--text); border:1px solid var(--border); border-radius:8px; padding:8px 12px; font-size:0.9rem; }
     button { cursor:pointer; }
     button.active,button.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
-    .badge { display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:999px; font-size:0.75rem; background:#fde68a; color:#45320c; border:1px solid var(--border); }
-    .dot { width:8px; height:8px; border-radius:50%; background:#dc2626; display:inline-block; }
+    .badge { display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:999px; font-size:0.75rem; background:#d5c79e; color:#382c16; border:1px solid var(--border); }
+    .dot { width:8px; height:8px; border-radius:50%; background:#b91c1c; display:inline-block; }
     main { max-width:1180px; margin:20px auto; padding:0 16px; display:grid; gap:18px; }
     .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; }
     .grid-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; }
-    .item-card { background:#fffdf7; border:1px solid var(--border); border-radius:10px; padding:14px; display:grid; gap:8px; }
-    .thumb { width:100%; height:168px; object-fit:cover; border-radius:8px; background:#fef3c7; border:1px solid var(--border); }
+    .item-card { background:#f3ecda; border:1px solid var(--border); border-radius:10px; padding:14px; display:grid; gap:8px; }
+    .thumb { width:100%; height:168px; object-fit:cover; border-radius:8px; background:#d5c79e; border:1px solid var(--border); }
     .thumb-sm { width:44px; height:44px; object-fit:cover; border-radius:6px; border:1px solid var(--border); vertical-align:middle; margin-right:8px; }
     .muted { color:var(--muted); font-size:0.85rem; }
     .cal-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
     .cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; }
     .dow { text-align:center; color:var(--muted); font-size:0.82rem; padding:4px 0; }
-    .day { min-height:92px; border:1px solid var(--border); border-radius:8px; padding:6px; background:#fffdf7; font-size:0.82rem; }
+    .day { min-height:92px; border:1px solid var(--border); border-radius:8px; padding:6px; background:#f3ecda; font-size:0.82rem; }
     .day.muted { opacity:0.45; }
-    .pill { display:block; margin-top:4px; padding:3px 6px; border-radius:6px; font-size:0.74rem; background:#dcfce7; color:#14532d; border-left:3px solid var(--accent2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .pill { display:block; margin-top:4px; padding:3px 6px; border-radius:6px; font-size:0.74rem; background:#cde3d3; color:#14532d; border-left:3px solid var(--accent2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     form.grid-form { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; }
     table { width:100%; border-collapse:collapse; font-size:0.88rem; }
     th,td { padding:9px 8px; border-bottom:1px solid var(--border); text-align:left; }
-    .log-box { background:#fffdf7; border:1px solid var(--border); border-radius:8px; padding:10px; font-size:0.82rem; display:grid; gap:6px; max-height:260px; overflow:auto; }
-    .toast { position:fixed; right:18px; bottom:18px; background:#fef3c7; border:1px solid var(--accent); color:var(--text); padding:12px 16px; border-radius:10px; display:none; z-index:50; max-width:340px; font-weight:600; }
-    .modal-backdrop { position:fixed; inset:0; background:rgba(59,47,22,.45); display:none; align-items:center; justify-content:center; z-index:40; padding:16px; }
+    .log-box { background:#f3ecda; border:1px solid var(--border); border-radius:8px; padding:10px; font-size:0.82rem; display:grid; gap:6px; max-height:260px; overflow:auto; }
+    .toast { position:fixed; right:18px; bottom:18px; background:#d5c79e; border:1px solid var(--accent); color:var(--text); padding:12px 16px; border-radius:10px; display:none; z-index:50; max-width:340px; font-weight:600; }
+    .modal-backdrop { position:fixed; inset:0; background:rgba(36,28,12,.55); display:none; align-items:center; justify-content:center; z-index:40; padding:16px; }
     .modal-backdrop.open { display:flex; }
     .modal-box { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:18px; width:min(420px,92vw); display:grid; gap:10px; }
   </style>
@@ -53,7 +53,7 @@
       <button type="button" data-tab="hot">熱賣中</button>
       <button type="button" data-tab="archive">上新紀錄</button>
       <button type="button" data-tab="shipping">發貨日曆</button>
-      <button type="button" class="nav-profile" data-tab="profile">我的主頁</button>
+      <button type="button" data-tab="profile">我的主頁</button>
     </nav>
     <div class="user-bar">
       <button type="button" id="notifBtn">通知中心 <span class="badge"><span class="dot"></span><span id="unreadCount">0</span></span></button>
@@ -91,8 +91,7 @@
 
     <section class="card" id="profileSection" style="display:none">
       <h3 style="margin-top:0">我的主頁</h3>
-
-      <div id="adminMerchPanel" style="display:none;margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid var(--border);display:grid;gap:16px">
+      <div id="adminMerchPanel" style="display:none;margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid var(--border);gap:16px">
         <div>
           <h4 style="margin:0 0 10px">站長專屬｜新增公開周邊品項</h4>
           <form class="grid-form" id="merchForm">
@@ -101,4 +100,135 @@
               <option value="團款">團款</option>
               <option value="馬嘉祺">馬嘉祺</option><option value="丁程鑫">丁程鑫</option>
               <option value="宋亞軒">宋亞軒</option><option value="劉耀文">劉耀文</option>
-              <option value="
+              <option value="張真源">張真源</option><option value="嚴浩翔">嚴浩翔</option>
+              <option value="賀峻霖">賀峻霖</option>
+            </select>
+            <select name="stage">
+              <option value="upcoming">即將上新</option>
+              <option value="hot">熱賣中</option>
+              <option value="archive">上新紀錄</option>
+            </select>
+            <input type="date" name="releaseDate" />
+            <input type="date" name="shipDate" />
+            <input type="number" name="price" placeholder="官方定價" min="0" value="0" />
+            <input name="imageUrl" placeholder="圖片網址（可留空）" />
+            <label class="badge" style="padding:8px 10px;cursor:pointer;justify-content:center">
+              上傳圖片 <input type="file" id="addImageFile" accept="image/*" hidden />
+            </label>
+            <button class="primary" type="submit">新增品項</button>
+          </form>
+        </div>
+
+        <div id="editMerchBox" style="padding-top:12px;border-top:1px dashed var(--border)">
+          <h4 style="margin:0 0 10px">站長專屬｜更改品項</h4>
+          <form class="grid-form" id="editMerchForm">
+            <select id="editMerchSelect" required></select>
+            <input id="editTitle" placeholder="品項名稱" required />
+            <select id="editMember">
+              <option value="團款">團款</option>
+              <option value="馬嘉祺">馬嘉祺</option><option value="丁程鑫">丁程鑫</option>
+              <option value="宋亞軒">宋亞軒</option><option value="劉耀文">劉耀文</option>
+              <option value="張真源">張真源</option><option value="嚴浩翔">嚴浩翔</option>
+              <option value="賀峻霖">賀峻霖</option>
+            </select>
+            <select id="editStage">
+              <option value="upcoming">即將上新</option>
+              <option value="hot">熱賣中</option>
+              <option value="archive">上新紀錄</option>
+            </select>
+            <select id="editShipStatus">
+              <option value="pending">待發貨</option>
+              <option value="shipped">已發貨</option>
+              <option value="arrived">已到貨</option>
+            </select>
+            <input type="date" id="editReleaseDate" />
+            <input type="date" id="editShipDate" />
+            <input type="number" id="editPrice" min="0" placeholder="官方定價" />
+            <input id="editImageUrl" placeholder="圖片網址（可留空）" />
+            <label class="badge" style="padding:8px 10px;cursor:pointer;justify-content:center">
+              替換圖片 <input type="file" id="editImageFile" accept="image/*" hidden />
+            </label>
+            <button class="primary" type="submit">儲存更改</button>
+          </form>
+        </div>
+      </div>
+
+      <h4 style="margin:0 0 10px">個人購買紀錄</h4>
+      <div id="profileLocked" class="muted" style="margin-bottom:12px">請先登入帳號，才能建立與查看自己的購買紀錄。</div>
+      <form class="grid-form" id="purchaseForm" style="margin-bottom:14px;display:none">
+        <select name="merchId" id="purchaseMerchSelect"></select>
+        <input type="number" name="qty" min="1" value="1" placeholder="數量" />
+        <input type="number" name="paid" min="0" value="0" placeholder="實付金額" />
+        <input name="channel" placeholder="購買通路" />
+        <input name="tracking" placeholder="集運/物流單號" />
+        <button class="primary" type="submit">新增我的購買</button>
+      </form>
+      <div class="muted" id="myStats" style="margin-bottom:10px"></div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>品項</th><th>數量</th><th>實付</th><th>通路</th><th>單號</th><th>發貨狀態</th></tr></thead>
+          <tbody id="myPurchasesBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" id="notifSection" style="display:none">
+      <div class="row" style="margin-bottom:8px">
+        <h3 style="margin:0">發貨通知中心</h3>
+        <button type="button" id="markAllRead">全部標示已讀</button>
+      </div>
+      <div class="log-box" id="notifList"></div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="authModal">
+    <div class="modal-box">
+      <div class="row" style="justify-content:flex-start">
+        <button type="button" id="modeLogin" class="active">帳號登入</button>
+        <button type="button" id="modeRegister">建立新帳號</button>
+      </div>
+      <form id="authForm" style="display:grid;gap:10px">
+        <input id="authUser" placeholder="帳號" required />
+        <input id="authPass" type="password" placeholder="密碼" required />
+        <div class="row">
+          <button type="button" id="closeAuthBtn">取消</button>
+          <button type="submit" class="primary" id="authSubmitBtn">登入</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const KEY = "tnt_merch_platform_v6";
+    const OWNER_USER = "immelody_y7";
+    const OWNER_PASS = "585shock139";
+    const STAGE_MAP = { upcoming:"即將上新", hot:"熱賣中", archive:"上新紀錄" };
+    const SHIP_MAP = { pending:"待發貨", shipped:"已發貨", arrived:"已到貨" };
+    const PLACEHOLDER_IMG = "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="220"><rect width="100%" height="100%" fill="#d5c79e"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#382c16" font-size="22" font-family="sans-serif">TNT MERCH</text></svg>`);
+
+    const defaultState = () => ({
+      sessionUser: null,
+      users: [{ username: OWNER_USER, password: OWNER_PASS, role: "admin" }],
+      merch: [
+        { id:"m1", title:"加冕禮演唱會應援棒", member:"團款", stage:"hot", releaseDate:"2026-12-15", shipDate:"2026-12-26", price:168, shipStatus:"pending", image:"" },
+        { id:"m2", title:"宋亞軒生日拍立得套組", member:"宋亞軒", stage:"upcoming", releaseDate:"2026-12-28", shipDate:"2027-01-20", price:88, shipStatus:"pending", image:"" },
+        { id:"m3", title:"三專實體寫真書", member:"團款", stage:"archive", releaseDate:"2026-11-10", shipDate:"2026-12-02", price:128, shipStatus:"arrived", image:"" }
+      ],
+      purchases: [],
+      notifications: [{ id:"n1", time:"2026-12-18 14:20", title:"三專實體寫真書已更新物流狀態", read:false }]
+    });
+
+    let state = defaultState();
+    try {
+      const saved = JSON.parse(localStorage.getItem(KEY) || "null");
+      if (saved && Array.isArray(saved.merch) && saved.merch.length) state = { ...defaultState(), ...saved };
+    } catch (_) {}
+
+    let tab = "upcoming", showNotif = false, authMode = "login", calDate = new Date(2026, 11, 1);
+    let pendingAddImage = "", pendingEditImage = "";
+
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (_) { toast("圖片過大，建議改用圖片網址"); } };
+    const currentUser = () => state.users.find(u => u.username === state.sessionUser) || null;
+    const isOwner = () => { const u = currentUser(); return Boolean(u && u.username.toLowerCase() === OWNER_USER.toLowerCase()); };
