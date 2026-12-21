@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>搶票練習室</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0; padding: 24px;
+      background: var(--bg); color: var(--text);
+      display: flex; justify-content: center;
+    }
+    .wrap { width: 100%; max-width: 780px; display: grid; gap: 16px; }
+    .card {
+      background: var(--card); border: 1px solid #334155;
+      border-radius: 12px; padding: 18px;
+    }
+    h1 { margin: 0 0 6px; font-size: 20px; }
+    .sub { color: var(--muted); font-size: 13px; margin: 0; }
+    .stepper { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+    .step-pill {
+      padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      background: #0f172a; color: var(--muted); border: 1px solid #334155;
+    }
+    .step-pill.active { background: rgba(56,189,248,.18); color: var(--accent); border-color: var(--accent); }
+    .step-pill.done { background: rgba(34,197,94,.18); color: #86efac; border-color: #22c55e; }
+    .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 12px; }
+    label { font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+    input, select, button {
+      border-radius: 8px; border: 1px solid #475569;
+      padding: 9px 12px; font-size: 14px;
+    }
+    input, select { background: #0f172a; color: var(--text); }
+    button {
+      background: var(--accent); color: #0f172a; font-weight: 700;
+      border: none; cursor: pointer;
+    }
+    button.secondary { background: #334155; color: var(--text); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .captcha-wrap { display: inline-flex; align-items: center; gap: 10px; }
+    canvas.captcha-canvas {
+      background: #020617; border: 1px dashed #64748b;
+      border-radius: 8px; user-select: none;
+    }
+    .zones { display: grid; gap: 8px; margin-top: 10px; }
+    .zone-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      padding: 10px 12px; border-radius: 8px; background: #0f172a;
+      border: 1px solid #334155; font-size: 14px;
+    }
+    .badge { padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; margin-left: 6px; }
+    .ok { background: rgba(34,197,94,.2); color: #86efac; }
+    .warn { background: rgba(245,158,11,.2); color: #fcd34d; }
+    .err { background: rgba(239,68,68,.2); color: #fca5a5; }
+    .log {
+      font-family: ui-monospace, monospace; font-size: 12px;
+      background: #020617; padding: 12px; border-radius: 8px;
+      max-height: 220px; overflow: auto; white-space: pre-line;
+    }
+    .timer { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .timer.ready { color: #86efac; }
+    .check-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text); }
+    .stats-bar {
+      display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--muted);
+      margin-top: 10px; padding-top: 10px; border-top: 1px solid #334155;
+    }
+    .stats-bar strong { color: var(--text); }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(2,6,23,.85);
+      display: none; align-items: center; justify-content: center; padding: 20px; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 580px; background: var(--card);
+      border: 1px solid #475569; border-radius: 14px; padding: 20px;
+      display: grid; gap: 14px; max-height: 90vh; overflow: auto;
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .countdown-pill {
+      font-size: 18px; font-weight: 800; color: #fcd34d;
+      background: rgba(245,158,11,.14); border: 1px solid rgba(245,158,11,.35);
+      padding: 4px 10px; border-radius: 8px; font-variant-numeric: tabular-nums;
+    }
+    .stage {
+      text-align: center; font-size: 12px; letter-spacing: 4px; color: var(--muted);
+      background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 7px;
+    }
+    .seat-legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+    .seat-legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .dot { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+    .seat-grid {
+      display: grid; grid-template-columns: repeat(8, 1fr); gap: 7px;
+      background: #020617; padding: 14px; border-radius: 10px; border: 1px solid #334155;
+    }
+    .seat {
+      padding: 8px 4px; font-size: 11px; border-radius: 6px;
+      background: #1e293b; color: #e2e8f0; border: 1px solid #475569;
+      text-align: center; cursor: pointer; font-weight: 600;
+    }
+    .seat:hover:not(:disabled) { border-color: var(--accent); background: #0c4a6e; }
+    .seat.selected { background: var(--accent); color: #0f172a; border-color: var(--accent); font-weight: 800; }
+    .seat.taken { background: #334155; color: #64748b; border-color: #334155; cursor: not-allowed; text-decoration: line-through; }
+    .summary-box {
+      background: #0f172a; border: 1px solid #334155; border-radius: 10px;
+      padding: 12px; display: grid; gap: 6px; font-size: 14px;
+    }
+    .holder-grid { display: grid; gap: 8px; }
+    .pay-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .pay-fields .full { grid-column: 1 / -1; }
+    .hidden { display: none; }
+    .toast-err {
+      background: rgba(239,68,68,.16); border: 1px solid rgba(239,68,68,.5);
+      color: #fca5a5; padding: 8px 12px; border-radius: 8px; font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>搶票練習室</h1>
+      <p class="sub">輸完驗證碼後等待 5 秒解鎖搶票（5 秒後 Bot 才開始搶），再進入選位與付款窗。</p>
+      <div class="stepper">
+        <div id="pill1" class="step-pill active">1. 搶票與驗證</div>
+        <div id="pill2" class="step-pill">2. 選位視窗</div>
+        <div id="pill3" class="step-pill">3. 付款視窗</div>
+      </div>
+      <div class="row">
+        <label>模擬網路延遲 (ms)
+          <input id="latency" type="number" value="220" min="0" max="3000" style="width:110px" />
+        </label>
+        <label>機器人/競爭強度
+          <select id="demand">
+            <option value="normal">一般熱門</option>
+            <option value="high">高強度搶票</option>
+            <option value="flash">秒殺級</option>
+            <option value="hell" selected>地獄級（Bot 潮＋搶位衝突）</option>
+          </select>
+        </label>
+        <label class="check-row" style="margin-top:16px;">
+          <input id="realNameMode" type="checkbox" checked />
+          實名制模式
+        </label>
+        <div style="margin-left:auto; text-align:right;">
+          <div id="countdownLabel" class="sub">解鎖倒數</div>
+          <div id="countdown" class="timer">00:05.0</div>
+        </div>
+        <button id="resetBtn" class="secondary">重新開局</button>
+      </div>
+      <div class="stats-bar">
+        <span>嘗試次數：<strong id="statAttempts">0</strong></span>
+        <span>503/排隊退回：<strong id="stat503">0</strong></span>
+        <span>選位衝突：<strong id="statConflict">0</strong></span>
+        <span>成交單數：<strong id="statSuccess">0</strong></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <strong>Step 1. 驗證碼與票數</strong>
+      <div class="row">
+        <div class="captcha-wrap">
+          <canvas id="captchaCanvas" class="captcha-canvas" width="160" height="46"></canvas>
+          <button id="refreshCaptcha" class="secondary">換一張</button>
+        </div>
+        <input id="captchaInput" placeholder="輸入上方驗證碼（分大小寫）" maxlength="6" style="width:205px" />
+        <select id="qty">
+          <option value="1">1 張</option>
+          <option value="2" selected>2 張</option>
+          <option value="4">4 張</option>
+        </select>
+      </div>
+      <div class="row">
+        <label class="check-row">
+          <input id="agreeTerms" type="checkbox" />
+          我已閱讀並同意購票服務條款與退票規則
+        </label>
+      </div>
+    </div>
+
+    <div class="card">
+      <strong>Step 2. 選擇區域並搶票</strong>
+      <div id="zones" class="zones"></div>
+    </div>
+
+    <div class="card">
+      <strong>操作紀錄與耗時</strong>
+      <div id="log" class="log">等待開始...
+</div>
+    </div>
+  </div>
+
+  <!-- 彈窗 A：選位視窗 -->
+  <div id="seatModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <strong style="font-size:18px;">Step 2. 線上選位</strong>
+          <div id="seatMeta" class="sub"></div>
+        </div>
+        <div id="seatTimer" class="countdown-pill">00:12</div>
+      </div>
+      <div id="seatAlert" class="toast-err hidden"></div>
+      <div class="stage">舞 台 STAGE</div>
+      <div class="seat-legend">
+        <span><i class="dot" style="background:#1e293b;border:1px solid #475569;"></i>可選</span>
+        <span><i class="dot" style="background:#38bdf8;"></i>已選</span>
+        <span><i class="dot" style="background:#334155;"></i>已佔用</span>
+      </div>
+      <div id="seatGrid" class="seat-grid"></div>
+      <div class="row" style="justify-content:space-between; margin-top:4px;">
+        <div id="selectedSeatText" class="sub">尚未選滿座位</div>
+        <div class="row" style="margin-top:0;">
+          <button id="autoPickBtn" class="secondary">自動配位</button>
+          <button id="cancelSeatBtn" class="secondary">放棄選位</button>
+          <button id="toPayBtn" disabled>確認座位，前往付款</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 彈窗 B：付款視窗 -->
+  <div id="payModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <strong style="font-size:18px;">Step 3. 限時付款確認</strong>
+          <div class="sub">請在倒數結束前填寫資料並送出付款</div>
+        </div>
+        <div id="payTimer" class="countdown-pill">00:22</div>
+      </div>
+      <div id="paySummary" class="summary-box"></div>
+      <div id="holderFields" class="holder-grid"></div>
+      <label>付款方式
+        <select id="payMethod">
+          <option value="credit">信用卡一次付清</option>
+          <option value="atm">ATM 虛擬帳號</option>
+        </select>
+      </label>
+      <div id="cardFields" class="pay-fields">
+        <label class="full">模擬卡號（隨意填 16 碼即可）
+          <input id="cardNum" placeholder="4532 0000 1111 2222" maxlength="19" />
+        </label>
+        <label>有效期限
+          <input id="cardExp" placeholder="12/29" maxlength="5" />
+        </label>
+        <label>安全碼 CVC
+          <input id="cardCvc" placeholder="123" maxlength="4" />
+        </label>
+      </div>
+      <div class="row" style="justify-content:flex-end; margin-top:4px;">
+        <button id="backToSeatBtn" class="secondary">返回重選位</button>
+        <button id="cancelPayBtn" class="secondary">取消訂單</button>
+        <button id="submitPayBtn">立即付款</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const UNLOCK_DELAY_MS = 5000;
+
+    const PRESETS = {
+      normal: { drainMs: 650, drainProb: 0.35, maxTake: 2, fail503: 0.05, seatStealMs: 1400, seatStealProb: 0.15, seatTime: 25, payTime: 45, captchaLen: 4, noise: 0.3, caseSensitive: false, initialLeft: [22, 28, 30, 32] },
+      high:   { drainMs: 420, drainProb: 0.65, maxTake: 3, fail503: 0.15, seatStealMs: 900,  seatStealProb: 0.30, seatTime: 20, payTime: 35, captchaLen: 4, noise: 0.6, caseSensitive: false, initialLeft: [16, 22, 26, 30] },
+      flash:  { drainMs: 220, drainProb: 0.90, maxTake: 4, fail503: 0.30, seatStealMs: 550,  seatStealProb: 0.50, seatTime: 16, payTime: 30, captchaLen: 5, noise: 0.85, caseSensitive: true, initialLeft: [10, 16, 22, 28] },
+      hell:   { drainMs: 130, drainProb: 0.98, maxTake: 6, fail503: 0.48, seatStealMs: 340,  seatStealProb: 0.72, seatTime: 12, payTime: 22, captchaLen: 6, noise: 1.0, caseSensitive: true, initialLeft: [6, 12, 18, 24] }
+    };
+
+    const initialZones = [
+      { id: 'A1', name: '特 A 區（搖滾站區）', price: 5800, rows: 4, cols: 8 },
+      { id: 'B1', name: '看台 1 樓中央', price: 4800, rows: 4, cols: 8 },
+      { id: 'C2', name: '看台 2 樓側區', price: 3200, rows: 4, cols: 8 },
+      { id: 'D3', name: '看台 3 樓視野區', price: 1800, rows: 4, cols: 8 }
+    ];
+
+    let zones = [];
+    let seatMaps = {};
+    let captcha = '';
+    let unlockAt = null;
+    let captchaDoneAt = null;
+    let botStartedLogged = false;
+    let drainTimer = null;
+    let seatStealTimer = null;
+    let tickTimer = null;
+    let stageTimer = null;
+    let session = null;
+    let lastSubmitAt = 0;
+    let stats = { attempts: 0, s503: 0, conflict: 0, success: 0 };
+
+    const el = (id) => document.getElementById(id);
+    const getPreset = () => PRESETS[el('demand').value] || PRESETS.hell;
+
+    const log = (msg) => {
+      const t = new Date().toISOString().slice(11, 23);
+      el('log').textContent += `[${t}] ${msg}\n`;
+      el('log').scrollTop = el('log').scrollHeight;
+    };
+
+    function isUnlocked() {
+      return unlockAt !== null && performance.now() >= unlockAt;
+    }
+
+    function updateStats() {
+      el('statAttempts').textContent = stats.attempts;
+      el('stat503').textContent = stats.s503;
+      el('statConflict').textContent = stats.conflict;
+      el('statSuccess').textContent = stats.success;
+    }
+
+    function setStepper(step) {
+      ['pill1', 'pill2', 'pill3'].forEach((id, idx) => {
+        const node = el(id);
+        node.classList.remove('active', 'done');
+        if (idx + 1 < step) node.classList.add('done');
+        else if (idx + 1 === step) node.classList.add('active');
+      });
+    }
+
+    function resetUnlockState() {
+      unlockAt = null;
+      captchaDoneAt = null;
+      botStartedLogged = false;
+      el('countdownLabel').textContent = '解鎖倒數';
+      el('countdown').textContent = '00:05.0';
+      el('countdown').classList.remove('ready');
+    }
+
+    function genCaptcha() {
+      const p = getPreset();
+      const chars = p.caseSensitive
+        ? 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789'
+        : 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      captcha = Array.from({ length: p.captchaLen }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+      el('captchaInput').value = '';
+      el('captchaInput').placeholder = p.caseSensitive
+        ? `輸入 ${p.captchaLen} 碼（區分大小寫）`
+        : `輸入 ${p.captchaLen} 碼驗證碼`;
+      resetUnlockState();
+      renderZones();
+      drawCaptchaCanvas(captcha, p.noise);
+    }
+
+    function onCaptchaInput() {
+      if (session) return;
+      const typed = el('captchaInput').value.trim();
+      if (!typed) {
+        resetUnlockState();
+        renderZones();
+        return;
+      }
+      if (typed.length >= captcha.length && unlockAt === null) {
+        const now = performance.now();
+        captchaDoneAt = now;
+        unlockAt = now + UNLOCK_DELAY_MS;
+        el('countdownLabel').textContent = '5 秒後解鎖';
+        renderZones();
+        log('⏱️ 驗證碼已輸入完成，5 秒後解鎖搶票並啟動 Bot 搶購！');
+      }
+    }
+
+    function drawCaptchaCanvas(text, noise) {
+      const canvas = el('captchaCanvas');
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = '#020617';
+      ctx.fillRect(0, 0, w, h);
+
+      const lineCount = Math.round(5 + noise * 12);
+      for (let i = 0; i < lineCount; i++) {
+        ctx.strokeStyle = `hsla(${Math.random() * 360}, 70%, 60%, ${0.22 + noise * 0.25})`;
+        ctx.lineWidth = 1 + Math.random() * 1.4;
+        ctx.beginPath();
+        ctx.moveTo(Math.random() * w, Math.random() * h);
+        ctx.bezierCurveTo(Math.random() * w, Math.random() * h, Math.random() * w, Math.random() * h, Math.random() * w, Math.random() * h);
+        ctx.stroke();
+      }
+
+      const dotCount = Math.round(25 + noise * 95);
+      for (let i = 0; i < dotCount; i++) {
+        ctx.fillStyle = `rgba(148,163,184,${0.2 + Math.random() * 0.5})`;
+        ctx.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+      }
+
+      const step = (w - 24) / text.length;
+      for (let i = 0; i < text.length; i++) {
+        ctx.save();
+        const x = 14 + i * step + (Math.random() * 6 - 3);
+        const y = h / 2 + (Math.random() * 8 - 4);
+        const angle = (Math.random() * 0.42 - 0.21) * (0.5 + noise * 0.7);
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+        ctx.font = `800 ${21 + Math.round(Math.random() * 4)}px ui-monospace, Menlo, monospace`;
+        ctx.fillStyle = i % 2 === 0 ? '#f8fafc' : '#7dd3fc';
+        ctx.fillText(text[i], -6, 7);
+        ctx.restore();
+      }
+    }
+
+    function initSeatMaps() {
+      seatMaps = {};
+      zones.forEach((z) => {
+        const total = z.rows * z.cols;
+        const takenCount = Math.max(0, total - z.left);
+        const seats = [];
+        for (let r = 0; r < z.rows; r++) {
+          const rowLabel = String.fromCharCode(65 + r);
+          for (let c = 1; c <= z.cols; c++) {
+            seats.push({ code: `${rowLabel}${c}`, taken: false });
+          }
+        }
+        const indices = [...Array(total).keys()].sort(() => Math.random() - 0.5).slice(0, takenCount);
+        indices.forEach((i) => { seats[i].taken = true; });
+        seatMaps[z.id] = seats;
+      });
+    }
+
+    function syncZoneLeft(zoneId) {
+      const z = zones.find((x) => x.id === zoneId);
+      if (!z || !seatMaps[zoneId]) return;
+      z.left = seatMaps[zoneId].filter((s) => !s.taken).length;
+    }
+
+    function renderZones() {
+      const box = el('zones');
+      box.innerHTML = '';
+      const unlocked = isUnlocked();
+      zones.forEach((z) => {
+        const div = document.createElement('div');
+        div.className = 'zone-item';
+        const status = z.left === 0
+          ? '<span class="badge err">已售完</span>'
+          : z.left <= 8
+          ? '<span class="badge warn">即將售完</span>'
+          : '<span class="badge ok">熱賣中</span>';
+        const btnLabel = !unlocked ? '等待解鎖' : (z.left === 0 ? '已售完' : '立即搶票');
+        div.innerHTML = `
+          <div><strong>${z.id}</strong> ${z.name} — $${z.price.toLocaleString()} ${status}</div>
+          <button data-zone="${z.id}" ${(!unlocked || z.left === 0) ? 'disabled' : ''}>${btnLabel}</button>
+        `;
+        div.querySelector('button').addEventListener('click', () => buyZone(z.id));
+        box.appendChild(div);
+      });
+    }
+
+    function startBackgroundTimers() {
+      clearInterval(drainTimer);
+      clearInterval(seatStealTimer);
+      const p = getPreset();
+
+      drainTimer = setInterval(() => {
+        if (!isUnlocked()) return;
+        zones.forEach((z) => {
+          if (session && session.zoneId === z.id) return;
+          if (z.left > 0 && Math.random() < p.drainProb) {
+            const seats = seatMaps[z.id];
+            const avail = seats.filter((s) => !s.taken);
+            const take = Math.min(avail.length, 1 + Math.floor(Math.random() * p.maxTake));
+            for (let i = 0; i < take; i++) {
+              const idx = Math.floor(Math.random() * avail.length);
+              const pick = avail.splice(idx, 1)[0];
+              if (pick) pick.taken = true;
+            }
+            syncZoneLeft(z.id);
+          }
+        });
+        renderZones();
+      }, p.drainMs);
+
+      seatStealTimer = setInterval(() => {
+        if (!session || session.stage !== 'seat') return;
+        if (Math.random() > p.seatStealProb) return;
+        const seats = seatMaps[session.zoneId];
+        const avail = seats.filter((s) => !s.taken);
+        if (avail.length === 0) return;
+        const victim = avail[Math.floor(Math.random() * avail.length)];
+        victim.taken = true;
+        syncZoneLeft(session.zoneId);
+
+        const wasSelected = session.selectedSeats.includes(victim.code);
+        if (wasSelected) {
+          session.selectedSeats = session.selectedSeats.filter((c) => c !== victim.code);
+          stats.conflict++;
+          updateStats();
+          showSeatAlert(`⚠️ 座位 ${victim.code} 剛被其他搶票者搶走，請重新挑選！`);
+          log(`💥 選位衝突：${victim.code} 被搶走。`);
+        }
+        renderSeatGrid();
+        renderZones();
+      }, p.seatStealMs);
+    }
+
+    function showSeatAlert(msg) {
+      const box = el('seatAlert');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+    }
+
+    function clearSeatAlert() {
+      el('seatAlert').classList.add('hidden');
+      el('seatAlert').textContent = '';
+    }
+
+    function buyZone(zoneId) {
+      if (session) {
+        log('目前已在選位或付款流程中，請先完成或取消。');
+        return;
+      }
+      const nowPerf = performance.now();
+      if (!isUnlocked()) {
+        const rem = unlockAt === null ? 5 : Math.max(0, (unlockAt - nowPerf) / 1000);
+        log(`尚未解鎖，請先輸完驗證碼並等 ${rem.toFixed(1)}s。`);
+        return;
+      }
+      if (!el('agreeTerms').checked) {
+        log('請先勾選「我已閱讀並同意購票服務條款與退票規則」。');
+        return;
+      }
+      const p = getPreset();
+      const raw = el('captchaInput').value.trim();
+      const okCaptcha = p.caseSensitive ? raw === captcha : raw.toUpperCase() === captcha.toUpperCase();
+      if (!okCaptcha) {
+        log(`驗證碼錯誤（輸入「${raw || '空'}」），已重新出題。`);
+        genCaptcha();
+        return;
+      }
+      if (nowPerf - lastSubmitAt < 350) {
+        log('送出過快，已擋下重複點擊。');
+        return;
+      }
+      lastSubmitAt = nowPerf;
+      stats.attempts++;
+      updateStats();
+
+      const afterUnlockSec = ((nowPerf - unlockAt) / 1000).toFixed(2);
+      const qty = parseInt(el('qty').value, 10);
+      const latency = Math.max(0, parseInt(el('latency').value, 10) || 0);
+      const jitter = latency + (Math.random() * 180 - 60);
+      log(`送出 ${zoneId} × ${qty} 張（解鎖後 ${afterUnlockSec}s 送出，延遲 ${Math.round(jitter)}ms）...`);
+
+      setTimeout(() => {
+        if (Math.random() < p.fail503) {
+          stats.s503++;
+          updateStats();
+          log(`🔥 503 伺服器壅塞！${zoneId} 請求被退回，驗證碼已刷新。`);
+          genCaptcha();
+          return;
+        }
+        const currentZone = zones.find((x) => x.id === zoneId);
+        if (!currentZone || currentZone.left < qty) {
+          log(`❌ 搶票失敗：${zoneId} 座位已被搶光。`);
+          genCaptcha();
+          renderZones();
+          return;
+        }
+        session = {
+          zoneId,
+          qty,
+          elapsedSec: afterUnlockSec,
+          selectedSeats: [],
+          expiresAt: Date.now() + p.seatTime * 1000,
+          stage: 'seat'
+        };
+        clearSeatAlert();
+        log(`🎟️ 進入 ${zoneId} 選位視窗（解鎖後 ${afterUnlockSec}s 鎖入），限時 ${p.seatTime}s 挑 ${qty} 位。`);
+        openSeatModal();
+      }, Math.max(0, jitter));
+    }
+
+    function openSeatModal() {
+      setStepper(2);
+      const z = zones.find((x) => x.id === session.zoneId);
+      el('seatMeta').textContent = `${z.id} ${z.name} — 需選 ${session.qty} 個座位（$${z.price.toLocaleString()}/張）`;
+      el('seatModal').classList.add('open');
+      renderSeatGrid();
+      startStageCountdown('seatTimer', () => releaseSession('選位逾時，已釋出並返回區域列表。'));
+    }
+
+    function renderSeatGrid() {
+      const grid = el('seatGrid');
+      grid.innerHTML = '';
+      const seats = seatMaps[session.zoneId] || [];
+      seats.forEach((s) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'seat';
+        btn.textContent = s.code;
+        if (s.taken) {
+          btn.classList.add('taken');
+          btn.disabled = true;
+        } else if (session.selectedSeats.includes(s.code)) {
+          btn.classList.add('selected');
+        }
+        btn.addEventListener('click', () => toggleSeat(s.code));
+        grid.appendChild(btn);
+      });
+      updateSeatFooter();
+    }
+
+    function toggleSeat(code) {
+      clearSeatAlert();
+      const idx = session.selectedSeats.indexOf(code);
+      if (idx >= 0) {
+        session.selectedSeats.splice(idx, 1);
+      } else {
+        if (session.selectedSeats.length >= session.qty) session.selectedSeats.shift();
+        session.selectedSeats.push(code);
+      }
+      renderSeatGrid();
+    }
+
+    function autoPickSeats() {
+      clearSeatAlert();
+      const seats = seatMaps[session.zoneId] || [];
+      const avail = seats.filter((s) => !s.taken).map((s) => s.code);
+      if (avail.length < session.qty) {
+        showSeatAlert('可選座位不足，無法自動配位。');
+        return;
+      }
+      session.selectedSeats = avail.slice(0, session.qty);
+      renderSeatGrid();
+    }
+
+    function updateSeatFooter() {
+      const cur = session.selectedSeats.length;
+      const need = session.qty;
+      el('selectedSeatText').textContent = cur > 0
+        ? `已選 ${cur}/${need}：${session.selectedSeats.join(', ')}`
+        : `尚未選滿座位（需 ${need} 個）`;
+      el('toPayBtn').disabled = cur !== need;
+    }
+
+    function openPayModal() {
+      const p = getPreset();
+      const seats = seatMaps[session.zoneId];
+      const unavailable = session.selectedSeats.filter((code) => {
+        const s = seats.find((x) => x.code === code);
+        return !s || s.taken;
+      });
+      if (unavailable.length > 0) {
+        stats.conflict++;
+        updateStats();
+        session.selectedSeats = session.selectedSeats.filter((c) => !unavailable.includes(c));
+        showSeatAlert(`⚠️ ${unavailable.join(', ')} 剛被搶走，請重新選滿座位！`);
+        renderSeatGrid();
+        return;
+      }
+
+      session.selectedSeats.forEach((code) => {
+        const target = seats.find((s) => s.code === code);
+        if (target) target.taken = true;
+      });
+      syncZoneLeft(session.zoneId);
+      renderZones();
+
+      const z = zones.find((x) => x.id === session.zoneId);
+      session.stage = 'pay';
+      session.expiresAt = Date.now() + p.payTime * 1000;
+      setStepper(3);
+      el('seatModal').classList.remove('open');
+
+      const total = z.price * session.qty;
+      el('paySummary').innerHTML = `
+        <div><strong>場次區域：</strong>${z.id} ${z.name}</div>
+        <div><strong>座位號碼：</strong>${session.selectedSeats.join('、')}（${session.qty} 張）</div>
+        <div><strong>應付金額：</strong>$${total.toLocaleString()} TWD（解鎖後耗時 ${session.elapsedSec}s）</div>
+      `;
+
+      const holderBox = el('holderFields');
+      holderBox.innerHTML = '';
+      if (el('realNameMode').checked) {
+        for (let i = 0; i < session.qty; i++) {
+          const inp = document.createElement('input');
+          inp.className = 'holder-name';
+          inp.placeholder = i === 0
+            ? `第 1 張（${session.selectedSeats[i]}）：購票會員證件姓名（必填）`
+            : `第 ${i + 1} 張（${session.selectedSeats[i]}）：同行者證件姓名（必填）`;
+          holderBox.appendChild(inp);
+        }
+      }
+
+      toggleCardFields();
+      el('payModal').classList.add('open');
+      log(`💳 座位 ${session.selectedSeats.join(', ')} 已鎖定，進入付款視窗（${p.payTime} 秒內完成）。`);
+      startStageCountdown('payTimer', () => releaseSession('付款逾時，已釋出座位並返回區域列表。'));
+    }
+
+    function backToSeat() {
+      if (!session) return;
+      const p = getPreset();
+      const seats = seatMaps[session.zoneId];
+      session.selectedSeats.forEach((code) => {
+        const target = seats.find((s) => s.code === code);
+        if (target) target.taken = false;
+      });
+      syncZoneLeft(session.zoneId);
+      renderZones();
+
+      session.stage = 'seat';
+      session.expiresAt = Date.now() + p.seatTime * 1000;
+      el('payModal').classList.remove('open');
+      clearSeatAlert();
+      log('↩️ 返回選位視窗，已釋放暫鎖座位。');
+      openSeatModal();
+    }
+
+    function releaseSession(reason) {
+      clearInterval(stageTimer);
+      if (session && session.stage === 'pay') {
+        const seats = seatMaps[session.zoneId];
+        session.selectedSeats.forEach((code) => {
+          const target = seats.find((s) => s.code === code);
+          if (target) target.taken = false;
+        });
+        syncZoneLeft(session.zoneId);
+      }
+      session = null;
+      el('seatModal').classList.remove('open');
+      el('payModal').classList.remove('open');
+      setStepper(1);
+      renderZones();
+      genCaptcha();
+      log(`⚠️ ${reason}`);
+    }
+
+    function startStageCountdown(targetId, onTimeout) {
+      clearInterval(stageTimer);
+      const update = () => {
+        if (!session) return;
+        const rem = Math.max(0, Math.ceil((session.expiresAt - Date.now()) / 1000));
+        el(targetId).textContent = `00:${String(rem).padStart(2, '0')}`;
+        if (rem <= 0) {
+          clearInterval(stageTimer);
+          onTimeout();
+        }
+      };
+      update();
+      stageTimer = setInterval(update, 250);
+    }
+
+    function toggleCardFields() {
+      const isCredit = el('payMethod').value === 'credit';
+      el('cardFields').classList.toggle('hidden', !isCredit);
+    }
+
+    function resetGame() {
+      clearInterval(stageTimer);
+      session = null;
+      el('seatModal').classList.remove('open');
+      el('payModal').classList.remove('open');
+      setStepper(1);
+      const p = getPreset();
+      zones = initialZones.map((z, idx) => ({ ...z, left: p.initialLeft[idx] ?? 20 }));
+      initSeatMaps();
+      genCaptcha();
+      renderZones();
+      startBackgroundTimers();
+      el('log').textContent = '';
+      log(`已重置模擬（${el('demand').options[el('demand').selectedIndex].text}），輸完驗證碼後等待 5 秒解鎖搶票。`);
+    }
+
+    el('demand').addEventListener('change', resetGame);
+    el('captchaInput').addEventListener('input', onCaptchaInput);
+    el('autoPickBtn').addEventListener('click', autoPickSeats);
+    el('cancelSeatBtn').addEventListener('click', () => releaseSession('已放棄選位。'));
+    el('toPayBtn').addEventListener('click', openPayModal);
+    el('backToSeatBtn').addEventListener('click', backToSeat);
+    el('cancelPayBtn').addEventListener('click', () => releaseSession('已取消訂單，座位已釋出。'));
+    el('payMethod').addEventListener('change', toggleCardFields);
+
+    el('submitPayBtn').addEventListener('click', () => {
+      if (!session) return;
+      if (el('realNameMode').checked) {
+        const names = [...document.querySelectorAll('.holder-name')].map((i) => i.value.trim());
+        if (names.some((n) => !n)) {
+          log('實名制模式：請填寫所有票券的證件姓名。');
+          return;
+        }
+      }
+      if (el('payMethod').value === 'credit') {
+        const cardDigits = el('cardNum').value.replace(/\D/g, '');
+        if (cardDigits.length < 12) {
+          log('請輸入模擬信用卡號（至少 12 碼）。');
+          return;
+        }
+      }
+      clearInterval(stageTimer);
+      const z = zones.find((x) => x.id === session.zoneId);
+      const payText = el('payMethod').options[el('payMethod').selectedIndex].text;
+      stats.success++;
+      updateStats();
+      log(`✅ 付款成功！${z.id} 座位 ${session.selectedSeats.join(', ')} × ${session.qty} 張（${payText}，總計 $${(z.price * session.qty).toLocaleString()}）。`);
+      session = null;
+      el('payModal').classList.remove('open');
+      setStepper(1);
+      genCaptcha();
+      renderZones();
+    });
+
+    el('refreshCaptcha').addEventListener('click', genCaptcha);
+    el('resetBtn').addEventListener('click', resetGame);
+    el('captchaInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        const firstAvailable = zones.find((z) => z.left > 0);
+        if (firstAvailable) buyZone(firstAvailable.id);
+      }
+    });
+
+    tickTimer = setInterval(() => {
+      if (unlockAt === null || session) return;
+      const rem = Math.max(0, unlockAt - performance.now());
+      if (rem > 0) {
+        const sec = (rem / 1000).toFixed(1).padStart(4, '0');
+        el('countdownLabel').textContent = '5 秒後解鎖';
+        el('countdown').textContent = `00:${sec}`;
+        el('countdown').classList.remove('ready');
+      } else {
+        el('countdownLabel').textContent = '搶票狀態';
+        el('countdown').textContent = '已解鎖！';
+        el('countdown').classList.add('ready');
+        if (!botStartedLogged) {
+          botStartedLogged = true;
+          renderZones();
+          log('🚀 5 秒已到，搶票按鈕已解鎖、Bot 開始搶購！');
+        }
+      }
+    }, 100);
+
+    resetGame();
+  </script>
+</body>
+</html>
