@@ -3,37 +3,78 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TNT 時代少年團｜周邊日曆與帳本</title>
+  <title>TNT 周邊日曆</title>
   <style>
-    :root {
-      --bg:#ebe3cb; --card:#dfd4b4; --card2:#d5c79e; --border:#b8a572;
-      --text:#382c16; --muted:#6b5b3b; --accent:#b45309; --accent2:#166534;
-    }
-    * { box-sizing:border-box; }
-    body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); }
-    header { display:flex; flex-wrap:wrap; gap:12px; justify-content:space-between; align-items:center; padding:14px 20px; border-bottom:1px solid var(--border); background:#dfd4b4; position:sticky; top:0; z-index:10; }
-    .nav,.user-bar,.row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
-    .row { justify-content:space-between; }
-    button,select,input { background:#f3ecda; color:var(--text); border:1px solid var(--border); border-radius:8px; padding:8px 12px; font-size:0.9rem; }
+    body { margin:0; font-family:system-ui,sans-serif; background:#ebe3cb; color:#382c16; }
+    header { display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center; padding:12px 16px; background:#dfd4b4; border-bottom:1px solid #b8a572; }
+    nav, .auth { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+    button, input, select { padding:7px 10px; border-radius:6px; border:1px solid #b8a572; background:#f3ecda; color:#382c16; }
     button { cursor:pointer; }
-    button.active,button.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
-    .badge { display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:999px; font-size:0.75rem; background:#d5c79e; color:#382c16; border:1px solid var(--border); }
-    .dot { width:8px; height:8px; border-radius:50%; background:#b91c1c; display:inline-block; }
-    main { max-width:1180px; margin:20px auto; padding:0 16px; display:grid; gap:18px; }
-    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; }
-    .grid-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; }
-    .item-card { background:#f3ecda; border:1px solid var(--border); border-radius:10px; padding:14px; display:grid; gap:8px; }
-    .thumb { width:100%; height:168px; object-fit:cover; border-radius:8px; background:#d5c79e; border:1px solid var(--border); }
-    .thumb-sm { width:44px; height:44px; object-fit:cover; border-radius:6px; border:1px solid var(--border); vertical-align:middle; margin-right:8px; }
-    .muted { color:var(--muted); font-size:0.85rem; }
-    .cal-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
-    .cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; }
-    .dow { text-align:center; color:var(--muted); font-size:0.82rem; padding:4px 0; }
-    .day { min-height:92px; border:1px solid var(--border); border-radius:8px; padding:6px; background:#f3ecda; font-size:0.82rem; }
-    .day.muted { opacity:0.45; }
-    .pill { display:block; margin-top:4px; padding:3px 6px; border-radius:6px; font-size:0.74rem; background:#cde3d3; color:#14532d; border-left:3px solid var(--accent2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    form.grid-form { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; }
-    table { width:100%; border-collapse:collapse; font-size:0.88rem; }
-    th,td { padding:9px 8px; border-bottom:1px solid var(--border); text-align:left; }
-    .log-box { background:#f3ecda; border:1px solid var(--border); border-radius:8px; padding:10px; font-size:0.82rem; display:grid; gap:6px; max-height:260px; overflow:auto; }
-    .toast { position:fixed; right:18px; bottom:18px; background:#d5c79e; border:1px solid var(--accent); color:var(--text); padding:12px 16px; border-radius:10px; display:
+    button.active, button.primary { background:#b45309; color:#fff; border-color:#b45309; }
+    main { max-width:1000px; margin:16px auto; padding:0 12px; display:grid; gap:14px; }
+    .card { background:#dfd4b4; border:1px solid #b8a572; border-radius:10px; padding:14px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:10px; }
+    .item { background:#f3ecda; border:1px solid #b8a572; border-radius:8px; padding:10px; display:grid; gap:6px; }
+    .item img { width:100%; height:130px; object-fit:cover; border-radius:6px; background:#d5c79e; }
+    .cal { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; }
+    .day { min-height:74px; background:#f3ecda; border:1px solid #b8a572; border-radius:6px; padding:5px; font-size:12px; }
+    .form-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; }
+    .hide { display:none; }
+    #authBox { position:fixed; inset:0; background:rgba(0,0,0,.45); display:none; align-items:center; justify-content:center; }
+    #authBox.show { display:flex; }
+    #authBox form { background:#dfd4b4; border:1px solid #b8a572; border-radius:10px; padding:16px; width:300px; display:grid; gap:8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <nav id="tabs">
+      <button type="button" class="active" data-tab="upcoming">即將上新</button>
+      <button type="button" data-tab="hot">熱賣中</button>
+      <button type="button" data-tab="archive">上新紀錄</button>
+      <button type="button" data-tab="shipping">發貨日曆</button>
+      <button type="button" data-tab="profile">我的主頁</button>
+    </nav>
+    <div class="auth">
+      <button type="button" id="notifBtn">通知 (<span id="unread">0</span>)</button>
+      <span id="userLabel">未登入</span>
+      <button type="button" class="primary" id="openAuth">登入/註冊</button>
+      <button type="button" id="logoutBtn" class="hide">登出</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="card" id="catalogCard">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <h3 id="title" style="margin:0">即將上新</h3>
+        <select id="memberFilter">
+          <option value="">全部成員</option>
+          <option value="團款">團款</option>
+          <option value="馬嘉祺">馬嘉祺</option><option value="丁程鑫">丁程鑫</option>
+          <option value="宋亞軒">宋亞軒</option><option value="劉耀文">劉耀文</option>
+          <option value="張真源">張真源</option><option value="嚴浩翔">嚴浩翔</option>
+          <option value="賀峻霖">賀峻霖</option>
+        </select>
+      </div>
+      <div class="grid" id="list"></div>
+    </section>
+
+    <section class="card hide" id="calCard">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <button type="button" id="prevM">上月</button>
+        <h3 id="calTitle" style="margin:0"></h3>
+        <button type="button" id="nextM">下月</button>
+      </div>
+      <div class="cal" id="calGrid"></div>
+    </section>
+
+    <section class="card hide" id="profileCard">
+      <h3 style="margin-top:0">我的主頁</h3>
+      <div id="adminBox" class="hide" style="margin-bottom:14px">
+        <h4>新增品項（站長）</h4>
+        <form class="form-grid" id="addForm">
+          <input name="title" placeholder="品項名稱" required />
+          <select name="member">
+            <option value="團款">團款</option>
+            <option value="馬嘉祺">馬嘉祺</option><option value="丁程鑫">丁程鑫</option>
+            <option value="宋亞軒">宋亞軒</option><option value="劉耀文">劉耀文</option>
+            <option value="張真源">張真源</
