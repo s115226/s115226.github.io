@@ -1,1 +1,217 @@
-2094365
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>拓元搶票模擬器（本地練習版）</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0; padding: 24px;
+      background: var(--bg); color: var(--text);
+      display: flex; justify-content: center;
+    }
+    .wrap { width: 100%; max-width: 720px; display: grid; gap: 16px; }
+    .card {
+      background: var(--card); border: 1px solid #334155;
+      border-radius: 12px; padding: 18px;
+    }
+    h1 { margin: 0 0 6px; font-size: 20px; }
+    .sub { color: var(--muted); font-size: 13px; margin: 0; }
+    .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 12px; }
+    label { font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+    input, select, button {
+      border-radius: 8px; border: 1px solid #475569;
+      padding: 9px 12px; font-size: 14px;
+    }
+    input, select { background: #0f172a; color: var(--text); }
+    button {
+      background: var(--accent); color: #0f172a; font-weight: 700;
+      border: none; cursor: pointer;
+    }
+    button.secondary { background: #334155; color: var(--text); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .captcha-box {
+      display: inline-flex; align-items: center; gap: 10px;
+      background: #0f172a; border: 1px dashed #64748b;
+      padding: 8px 14px; border-radius: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 22px; letter-spacing: 5px; user-select: none;
+    }
+    .zones { display: grid; gap: 8px; margin-top: 10px; }
+    .zone-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 12px; border-radius: 8px; background: #0f172a;
+      border: 1px solid #334155; font-size: 14px;
+    }
+    .badge { padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .ok { background: rgba(34,197,94,.2); color: #86efac; }
+    .warn { background: rgba(245,158,11,.2); color: #fcd34d; }
+    .err { background: rgba(239,68,68,.2); color: #fca5a5; }
+    .log {
+      font-family: ui-monospace, monospace; font-size: 12px;
+      background: #020617; padding: 12px; border-radius: 8px;
+      max-height: 200px; overflow: auto; white-space: pre-line;
+    }
+    .timer { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>拓元搶票模擬器（本地練習）</h1>
+      <p class="sub">模擬開賣倒數、驗證碼輸入、區域餘票變化與送出延遲，純前端離線運作。</p>
+      <div class="row">
+        <label>模擬網路延遲 (ms)
+          <input id="latency" type="number" value="180" min="0" max="2000" style="width:110px" />
+        </label>
+        <label>機器人/競爭強度
+          <select id="demand">
+            <option value="0.35">一般熱門</option>
+            <option value="0.7" selected>高強度搶票</option>
+            <option value="0.95">秒殺級</option>
+          </select>
+        </label>
+        <div style="margin-left:auto; text-align:right;">
+          <div class="sub">開賣倒數</div>
+          <div id="countdown" class="timer">00:05.0</div>
+        </div>
+        <button id="resetBtn" class="secondary">重新開局</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <strong>Step 1. 驗證碼與票數</strong>
+      <div class="row">
+        <div id="captchaDisplay" class="captcha-box">----</div>
+        <button id="refreshCaptcha" class="secondary">換一張</button>
+        <input id="captchaInput" placeholder="輸入上方驗證碼" maxlength="6" style="width:160px" />
+        <select id="qty">
+          <option value="1">1 張</option>
+          <option value="2" selected>2 張</option>
+          <option value="4">4 張</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="card">
+      <strong>Step 2. 選擇區域並送出</strong>
+      <div id="zones" class="zones"></div>
+    </div>
+
+    <div class="card">
+      <strong>操作紀錄與耗時</strong>
+      <div id="log" class="log">等待開始...\n</div>
+    </div>
+  </div>
+
+  <script>
+    const initialZones = [
+      { id: 'A1', name: '特 A 區（搖滾站區）', price: 5800, left: 12 },
+      { id: 'B1', name: '看台 1 樓中央', price: 4800, left: 28 },
+      { id: 'C2', name: '看台 2 樓側區', price: 3200, left: 60 },
+      { id: 'D3', name: '看台 3 樓視野區', price: 1800, left: 90 }
+    ];
+
+    let zones = [];
+    let captcha = '';
+    let saleStart = 0;
+    let attemptStart = null;
+    let drainTimer = null;
+    let tickTimer = null;
+
+    const el = (id) => document.getElementById(id);
+    const log = (msg) => {
+      const t = new Date().toISOString().slice(11, 23);
+      el('log').textContent += `[${t}] ${msg}\n`;
+      el('log').scrollTop = el('log').scrollHeight;
+    };
+
+    function genCaptcha() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      captcha = Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+      el('captchaDisplay').textContent = captcha;
+      el('captchaInput').value = '';
+    }
+
+    function renderZones() {
+      const box = el('zones');
+      box.innerHTML = '';
+      zones.forEach((z) => {
+        const div = document.createElement('div');
+        div.className = 'zone-item';
+        const status = z.left === 0
+          ? '<span class="badge err">已售完</span>'
+          : z.left <= 10
+          ? `<span class="badge warn">剩 ${z.left} 張</span>`
+          : `<span class="badge ok">剩 ${z.left} 張</span>`;
+        div.innerHTML = `
+          <div><strong>${z.id}</strong> ${z.name} — $${z.price.toLocaleString()} ${status}</div>
+          <button data-zone="${z.id}" ${z.left === 0 ? 'disabled' : ''}>立即搶票</button>
+        `;
+        div.querySelector('button').addEventListener('click', () => buyZone(z.id));
+        box.appendChild(div);
+      });
+    }
+
+    function startDrain() {
+      clearInterval(drainTimer);
+      const rate = parseFloat(el('demand').value);
+      drainTimer = setInterval(() => {
+        if (performance.now() < saleStart) return;
+        zones.forEach((z) => {
+          if (z.left > 0 && Math.random() < rate) {
+            const take = Math.min(z.left, Math.random() < 0.5 ? 2 : 4);
+            z.left = Math.max(0, z.left - take);
+          }
+        });
+        renderZones();
+      }, 350);
+    }
+
+    function buyZone(zoneId) {
+      if (!attemptStart) attemptStart = performance.now();
+      const now = performance.now();
+      if (now < saleStart) {
+        log(`尚未開賣，提早點擊 ${zoneId}（剩 ${((saleStart - now) / 1000).toFixed(1)}s）。`);
+        return;
+      }
+      const typed = el('captchaInput').value.trim().toUpperCase();
+      if (typed !== captcha) {
+        log(`驗證碼錯誤（輸入「${typed || '空'}」），請重新輸入。`);
+        genCaptcha();
+        return;
+      }
+      const qty = parseInt(el('qty').value, 10);
+      const latency = Math.max(0, parseInt(el('latency').value, 10) || 0);
+      const jitter = latency + (Math.random() * 120 - 60);
+
+      log(`送出 ${zoneId} × ${qty} 張，模擬排隊/延遲 ${Math.round(jitter)}ms...`);
+      setTimeout(() => {
+        const z = zones.find((x) => x.id === zoneId);
+        if (!z || z.left < qty) {
+          log(`❌ 搶票失敗：${zoneId} 餘票不足或已售完。`);
+          genCaptcha();
+          renderZones();
+          return;
+        }
+        z.left -= qty;
+        const elapsed = ((performance.now() - saleStart) / 1000).toFixed(2);
+        log(`✅ 搶票成功！取得 ${zoneId} × ${qty} 張（開賣後 ${elapsed}s 成交）。`);
+        clearInterval(drainTimer);
+        renderZones();
+      }, Math.max(0, jitter));
+    }
+
+    function resetGame() {
+      zones = initialZones.map((z) => ({ ...z
