@@ -15,12 +15,13 @@
     .card { background:#dfd4b4; border:1px solid #b8a572; border-radius:10px; padding:14px; }
     .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:10px; }
     .item { background:#f3ecda; border:1px solid #b8a572; border-radius:8px; padding:10px; display:grid; gap:6px; }
-    .item img { width:100%; height:130px; object-fit:cover; border-radius:6px; background:#d5c79e; }
+    .thumb-placeholder { width:100%; height:120px; border-radius:6px; background:#d5c79e; display:flex; align-items:center; justify-content:center; font-weight:700; overflow:hidden; }
+    .thumb-placeholder img { width:100%; height:100%; object-fit:cover; }
     .cal { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; }
     .day { min-height:74px; background:#f3ecda; border:1px solid #b8a572; border-radius:6px; padding:5px; font-size:12px; }
     .form-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; }
     .hide { display:none; }
-    #authBox { position:fixed; inset:0; background:rgba(0,0,0,.45); display:none; align-items:center; justify-content:center; }
+    #authBox { position:fixed; inset:0; background:rgba(0,0,0,.45); display:none; align-items:center; justify-content:center; z-index:99; }
     #authBox.show { display:flex; }
     #authBox form { background:#dfd4b4; border:1px solid #b8a572; border-radius:10px; padding:16px; width:300px; display:grid; gap:8px; }
   </style>
@@ -77,4 +78,165 @@
             <option value="團款">團款</option>
             <option value="馬嘉祺">馬嘉祺</option><option value="丁程鑫">丁程鑫</option>
             <option value="宋亞軒">宋亞軒</option><option value="劉耀文">劉耀文</option>
-            <option value="張真源">張真源</
+            <option value="張真源">張真源</option><option value="嚴浩翔">嚴浩翔</option>
+            <option value="賀峻霖">賀峻霖</option>
+          </select>
+          <select name="stage">
+            <option value="upcoming">即將上新</option>
+            <option value="hot">熱賣中</option>
+            <option value="archive">上新紀錄</option>
+          </select>
+          <input type="date" name="shipDate" />
+          <input name="image" placeholder="圖片網址（可空）" />
+          <button type="submit" class="primary">新增</button>
+        </form>
+      </div>
+      <div id="buyArea" class="hide" style="margin-bottom:12px">
+        <h4>新增我的購買紀錄</h4>
+        <form class="form-grid" id="buyForm">
+          <select id="buyMerch"></select>
+          <input id="buyChannel" placeholder="通路/單號" />
+          <button type="submit" class="primary">記一筆</button>
+        </form>
+      </div>
+      <div id="myPurchases">請先登入查看個人購買紀錄。</div>
+    </section>
+
+    <section class="card hide" id="notifCard">
+      <h3 style="margin-top:0">發貨通知</h3>
+      <div id="notifList"></div>
+    </section>
+  </main>
+
+  <div id="authBox">
+    <form id="authForm">
+      <div style="display:flex;gap:6px">
+        <button type="button" id="mLogin" class="active">登入</button>
+        <button type="button" id="mReg">註冊</button>
+      </div>
+      <input id="uInput" placeholder="帳號" required />
+      <input id="pInput" type="password" placeholder="密碼" required />
+      <div style="display:flex;justify-content:space-between">
+        <button type="button" id="closeAuth">取消</button>
+        <button type="submit" class="primary" id="authOk">送出</button>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    const DB_KEY = "tnt_simple_v2";
+    const OWNER = "immelody_y7", OWNER_PW = "585shock139";
+    const STAGE_NAME = { upcoming:"即將上新", hot:"熱賣中", archive:"上新紀錄" };
+
+    let db = {
+      user: null,
+      users: [{ u: OWNER, p: OWNER_PW }],
+      merch: [
+        { id:"1", title:"加冕禮應援棒", member:"團款", stage:"hot", shipDate:"2026-12-26", shipStatus:"pending", image:"" },
+        { id:"2", title:"宋亞軒生日拍立得", member:"宋亞軒", stage:"upcoming", shipDate:"2027-01-20", shipStatus:"pending", image:"" },
+        { id:"3", title:"三專寫真書", member:"團款", stage:"archive", shipDate:"2026-12-02", shipStatus:"shipped", image:"" }
+      ],
+      purchases: [],
+      notifs: [{ t:"三專寫真書已發貨", read:false }]
+    };
+    try {
+      const s = JSON.parse(localStorage.getItem(DB_KEY) || "null");
+      if (s && Array.isArray(s.merch)) db = { ...db, ...s };
+    } catch (_) {}
+
+    let tab = "upcoming", mode = "login", showNotif = false, cal = new Date(2026, 11, 1);
+    const save = () => { try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch (_) {} };
+    const isOwner = () => Boolean(db.user && db.user.toLowerCase() === OWNER.toLowerCase());
+
+    function renderImg(url, title) {
+      if (!url) return `<div class="thumb-placeholder">TNT MERCH</div>`;
+      return `<div class="thumb-placeholder"><img src="${url}" alt="${title}" onerror="this.parentNode.textContent='TNT MERCH'" /></div>`;
+    }
+
+    function render() {
+      const owner = isOwner();
+      document.getElementById("userLabel").textContent = db.user ? (owner ? `${db.user} (站長)` : db.user) : "未登入";
+      document.getElementById("openAuth").classList.toggle("hide", Boolean(db.user));
+      document.getElementById("logoutBtn").classList.toggle("hide", !db.user);
+      document.getElementById("unread").textContent = db.notifs.filter(n => !n.read).length;
+
+      document.getElementById("catalogCard").classList.toggle("hide", tab === "shipping" || tab === "profile");
+      document.getElementById("calCard").classList.toggle("hide", tab !== "shipping");
+      document.getElementById("profileCard").classList.toggle("hide", tab !== "profile");
+      document.getElementById("notifCard").classList.toggle("hide", !showNotif);
+      document.getElementById("adminBox").classList.toggle("hide", !owner);
+      document.getElementById("buyArea").classList.toggle("hide", !db.user);
+
+      const f = document.getElementById("memberFilter").value;
+      document.getElementById("title").textContent = STAGE_NAME[tab] || "";
+      const items = db.merch.filter(m => m.stage === tab && (!f || m.member === f));
+      document.getElementById("list").innerHTML = items.map(m => `
+        <div class="item">
+          ${renderImg(m.image, m.title)}
+          <strong>${m.title}</strong>
+          <div>${m.member}｜${m.shipStatus === "shipped" ? "已發貨" : "待發貨"}｜${m.shipDate || "-"}</div>
+          ${owner ? `<div style="display:flex;gap:4px">
+            <button type="button" data-action="ship" data-id="${m.id}">切換發貨</button>
+            <button type="button" data-action="del" data-id="${m.id}">刪除</button>
+          </div>` : ""}
+        </div>
+      `).join("") || "<div>無品項</div>";
+
+      const y = cal.getFullYear(), m = cal.getMonth(), first = new Date(y, m, 1).getDay(), days = new Date(y, m + 1, 0).getDate();
+      document.getElementById("calTitle").textContent = `${y} / ${m + 1} 發貨日曆`;
+      let cells = "";
+      for (let i = 0; i < first; i++) cells += `<div class="day"></div>`;
+      for (let d = 1; d <= days; d++) {
+        const key = `${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+        const hits = db.merch.filter(x => x.shipDate === key).map(x => `<div>• ${x.title}</div>`).join("");
+        cells += `<div class="day"><b>${d}</b>${hits}</div>`;
+      }
+      document.getElementById("calGrid").innerHTML = cells;
+
+      if (db.user) {
+        document.getElementById("buyMerch").innerHTML = db.merch.map(x => `<option value="${x.id}">${x.title}</option>`).join("");
+        const mine = db.purchases.filter(p => p.user === db.user);
+        document.getElementById("myPurchases").innerHTML = mine.map(p => `<div>• ${p.title}（${p.channel || "-"}）</div>`).join("") || "尚無紀錄";
+      } else {
+        document.getElementById("myPurchases").textContent = "請先登入查看個人購買紀錄。";
+      }
+
+      document.getElementById("notifList").innerHTML = db.notifs.map(n => `<div>${n.read ? "" : "🔴 "}${n.t}</div>`).join("") || "無通知";
+    }
+
+    document.getElementById("list").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-action]");
+      if (!btn || !isOwner()) return;
+      const id = btn.dataset.id;
+      const m = db.merch.find(x => x.id === id);
+      if (!m) return;
+      if (btn.dataset.action === "ship") {
+        m.shipStatus = m.shipStatus === "shipped" ? "pending" : "shipped";
+        if (m.shipStatus === "shipped") db.notifs.unshift({ t: `${m.title} 已發貨`, read: false });
+      } else if (btn.dataset.action === "del") {
+        db.merch = db.merch.filter(x => x.id !== id);
+      }
+      save(); render();
+    });
+
+    document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => {
+      document.querySelectorAll("#tabs button").forEach(x => x.classList.remove("active"));
+      b.classList.add("active"); tab = b.dataset.tab; render();
+    }));
+    document.getElementById("memberFilter").addEventListener("change", render);
+    document.getElementById("notifBtn").addEventListener("click", () => { showNotif = !showNotif; db.notifs.forEach(n => n.read = true); save(); render(); });
+    document.getElementById("prevM").addEventListener("click", () => { cal.setMonth(cal.getMonth() - 1); render(); });
+    document.getElementById("nextM").addEventListener("click", () => { cal.setMonth(cal.getMonth() + 1); render(); });
+
+    const authBox = document.getElementById("authBox");
+    document.getElementById("openAuth").addEventListener("click", () => authBox.classList.add("show"));
+    document.getElementById("closeAuth").addEventListener("click", () => authBox.classList.remove("show"));
+    document.getElementById("logoutBtn").addEventListener("click", () => { db.user = null; save(); render(); });
+    document.getElementById("mLogin").addEventListener("click", () => { mode = "login"; mLogin.classList.add("active"); mReg.classList.remove("active"); authOk.textContent = "登入"; });
+    document.getElementById("mReg").addEventListener("click", () => { mode = "reg"; mReg.classList.add("active"); mLogin.classList.remove("active"); authOk.textContent = "註冊"; });
+
+    document.getElementById("authForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const u = document.getElementById("uInput").value.trim(), p = document.getElementById("pInput").value;
+      if (mode === "reg") {
+        if (u.toLowerCase() === OWNER.toLowerCase() || db
