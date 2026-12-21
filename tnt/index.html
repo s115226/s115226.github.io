@@ -25,7 +25,6 @@
     .cal-item img{width:26px;height:26px;object-fit:cover;border-radius:4px;flex:0 0 auto}
     .cal-item span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
     .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;align-items:center}
-    .hide{display:none}
     .upload-btn{display:inline-flex;align-items:center;justify-content:center;padding:7px 10px;border-radius:6px;border:1px dashed #b45309;background:#f3ecda;cursor:pointer;font-size:13px}
     .ver{font-size:11px;padding:2px 6px;border-radius:4px;background:#d5c79e;border:1px solid #b8a572}
     #authBox{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:99}
@@ -44,17 +43,17 @@
       <button type="button" data-tab="profile">我的主頁</button>
     </nav>
     <div class="auth">
-      <span class="ver">v12-test</span>
+      <span class="ver">v13-fix</span>
       <button type="button" id="notifBtn">通知 (<span id="unread">0</span>)</button>
       <span id="userLabel">未登入</span>
       <button type="button" class="primary" id="openAuth">登入/註冊</button>
-      <button type="button" id="logoutBtn" class="hide">登出</button>
+      <button type="button" id="logoutBtn" style="display:none">登出</button>
     </div>
   </header>
   <div id="err"></div>
 
   <main>
-    <section class="card hide" id="catalogCard">
+    <section class="card" id="catalogCard" style="display:none">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
         <h3 id="title" style="margin:0">即將上新</h3>
         <select id="memberFilter">
@@ -77,9 +76,9 @@
       <div class="cal" id="calGrid"></div>
     </section>
 
-    <section class="card hide" id="profileCard">
+    <section class="card" id="profileCard" style="display:none">
       <h3 style="margin-top:0">我的主頁</h3>
-      <div id="adminBox" class="hide" style="margin-bottom:14px;display:grid;gap:10px">
+      <div id="adminBox" style="display:none;margin-bottom:14px">
         <form class="form-grid" id="addForm">
           <input name="title" placeholder="新增品項名稱" required />
           <select name="member">
@@ -91,10 +90,10 @@
             <option value="upcoming">即將上新</option><option value="hot">熱賣中</option><option value="archive">上新紀錄</option>
           </select>
           <input type="date" name="shipDate" />
-          <label class="upload-btn">上傳圖片 <input type="file" id="imgFile" accept="image/*" hidden /></label>
+          <label class="upload-btn">上傳圖片 <input type="file" id="imgFile" accept="image/*" style="display:none" /></label>
           <button type="submit" class="primary">新增</button>
         </form>
-        <form class="form-grid" id="editForm">
+        <form class="form-grid" id="editForm" style="margin-top:10px">
           <select id="editSelect"></select>
           <input id="editTitle" placeholder="編輯品項名稱" />
           <select id="editStage">
@@ -110,7 +109,7 @@
       <div id="myPurchases">請先登入查看個人購買紀錄。</div>
     </section>
 
-    <section class="card hide" id="notifCard">
+    <section class="card" id="notifCard" style="display:none">
       <h3 style="margin-top:0">發貨通知</h3>
       <div id="notifList"></div>
     </section>
@@ -132,38 +131,54 @@
   </div>
 
   <script>
-    window.onerror = function (msg, url, line) {
-      var el = document.getElementById("err");
-      if (el) el.textContent = "錯誤：" + msg + " (第 " + line + " 行)";
+    window.onerror = function (msg, src, line) {
+      var e = document.getElementById("err");
+      if (e) e.textContent = "錯誤：" + msg + " (行 " + line + ")";
     };
 
-    var KEY = "tnt_cal_v12", OWNER = "immelody_y7", PW = "585shock139";
+    var KEY = "tnt_cal_v13", OWNER = "immelody_y7", PW = "585shock139";
     var STAGE = { upcoming: "即將上新", hot: "熱賣中", archive: "上新紀錄" };
     var db = { user: null, users: [{ u: OWNER, p: PW }], merch: [], purchases: [], notifs: [] };
     try {
       var raw = localStorage.getItem(KEY);
-      if (raw) { var p = JSON.parse(raw); if (p && p.merch) db = Object.assign(db, p); }
+      if (raw) {
+        var p = JSON.parse(raw);
+        if (p && p.merch) {
+          db.user = p.user || null;
+          if (p.users) db.users = p.users;
+          db.merch = p.merch;
+          db.purchases = p.purchases || [];
+          db.notifs = p.notifs || [];
+        }
+      }
     } catch (e) {}
 
-    var tab = "shipping", mode = "login", showNotif = false, cal = new Date(2026, 11, 1), uploaded = "";
+    var tab = "shipping", mode = "login", showNotif = false, calYear = 2026, calMonth = 11, uploaded = "";
+
+    function pad2(n) { return n < 10 ? "0" + n : "" + n; }
     function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); return true; } catch (e) { alert("圖片太大"); return false; } }
     function isOwner() { return Boolean(db.user && db.user.toLowerCase() === OWNER.toLowerCase()); }
-    function esc(s) { return String(s || "").replace(/[&<>"']/g, function (c) { return { "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]; }); }
+    function esc(s) {
+      return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
 
     function drawCal() {
       var grid = document.getElementById("calGrid");
-      if (!grid) return;
-      var y = cal.getFullYear(), m = cal.getMonth();
-      var first = new Date(y, m, 1).getDay(), days = new Date(y, m + 1, 0).getDate();
-      document.getElementById("calTitle").textContent = y + " / " + (m + 1) + " 發貨日曆";
+      var titleEl = document.getElementById("calTitle");
+      if (!grid || !titleEl) return;
+      var first = new Date(calYear, calMonth, 1).getDay();
+      var days = new Date(calYear, calMonth + 1, 0).getDate();
+      titleEl.textContent = calYear + " / " + (calMonth + 1) + " 發貨日曆";
       var html = "", i, d, j;
       for (i = 0; i < first; i++) html += '<div class="day empty"></div>';
       for (d = 1; d <= days; d++) {
-        var key = y + "-" + String(m + 1).padStart(2, "0") + "-" + String(d).padStart(2, "0");
+        var key = calYear + "-" + pad2(calMonth + 1) + "-" + pad2(d);
         var list = "";
         for (j = 0; j < db.merch.length; j++) {
           var x = db.merch[j];
-          if (x.shipDate === key) list += '<div class="cal-item">' + (x.image ? '<img src="' + esc(x.image) + '" alt="">' : "") + "<span>" + esc(x.title) + "</span></div>";
+          if (x.shipDate === key) {
+            list += '<div class="cal-item">' + (x.image ? '<img src="' + x.image + '" alt="">' : "") + "<span>" + esc(x.title) + "</span></div>";
+          }
         }
         html += '<div class="day"><b>' + d + "</b>" + list + "</div>";
       }
@@ -183,13 +198,141 @@
     }
 
     function render() {
-      var owner = isOwner(), i;
+      var owner = isOwner(), i, unread = 0;
       document.getElementById("userLabel").textContent = db.user ? (owner ? db.user + " (站長)" : db.user) : "未登入";
-      document.getElementById("openAuth").classList.toggle("hide", Boolean(db.user));
-      document.getElementById("logoutBtn").classList.toggle("hide", !db.user);
-      var unread = 0;
+      document.getElementById("openAuth").style.display = db.user ? "none" : "inline-block";
+      document.getElementById("logoutBtn").style.display = db.user ? "inline-block" : "none";
       for (i = 0; i < db.notifs.length; i++) if (!db.notifs[i].read) unread++;
       document.getElementById("unread").textContent = unread;
 
-      document.getElementById("catalogCard").classList.toggle("hide", tab === "shipping" || tab === "profile");
-      document.getElementById("calCard").class
+      document.getElementById("catalogCard").style.display = (tab === "shipping" || tab === "profile") ? "none" : "block";
+      document.getElementById("calCard").style.display = (tab === "shipping") ? "block" : "none";
+      document.getElementById("profileCard").style.display = (tab === "profile") ? "block" : "none";
+      document.getElementById("notifCard").style.display = showNotif ? "block" : "none";
+      document.getElementById("adminBox").style.display = owner ? "block" : "none";
+
+      drawCal();
+
+      var f = document.getElementById("memberFilter").value;
+      document.getElementById("title").textContent = STAGE[tab] || "";
+      var itemsHtml = "";
+      for (i = 0; i < db.merch.length; i++) {
+        var m = db.merch[i];
+        if (m.stage === tab && (!f || m.member === f)) {
+          itemsHtml += '<div class="item"><div class="thumb">' + (m.image ? '<img src="' + m.image + '" alt="">' : "無圖片") + "</div>" +
+            "<strong>" + esc(m.title) + "</strong><div>" + esc(m.member) + "｜" + (m.shipStatus === "shipped" ? "已發貨" : "待發貨") + "｜" + esc(m.shipDate || "-") + "</div>" +
+            (owner ? '<div><button type="button" data-del="' + esc(m.id) + '">刪除</button></div>' : "") + "</div>";
+        }
+      }
+      document.getElementById("list").innerHTML = itemsHtml || "尚無品項";
+
+      if (owner) {
+        var sel = document.getElementById("editSelect"), opts = "";
+        for (i = 0; i < db.merch.length; i++) opts += '<option value="' + esc(db.merch[i].id) + '">' + esc(db.merch[i].title) + "</option>";
+        sel.innerHTML = opts;
+        if (db.merch.length) loadEdit(sel.value || db.merch[0].id);
+      }
+
+      if (db.user) {
+        var pList = [];
+        for (i = 0; i < db.purchases.length; i++) if (db.purchases[i].user === db.user) pList.push("• " + db.purchases[i].title);
+        document.getElementById("myPurchases").textContent = pList.join(" / ") || "尚無購買紀錄";
+      } else {
+        document.getElementById("myPurchases").textContent = "請先登入查看個人購買紀錄。";
+      }
+
+      var nHtml = "";
+      for (i = 0; i < db.notifs.length; i++) nHtml += "<div>" + (db.notifs[i].read ? "" : "🔴 ") + esc(db.notifs[i].t) + "</div>";
+      document.getElementById("notifList").innerHTML = nHtml || "尚無通知";
+    }
+
+    function compress(file, cb) {
+      var fr = new FileReader();
+      fr.onload = function () {
+        var im = new Image();
+        im.onload = function () {
+          var w = im.width, h = im.height, max = 720;
+          if (w > max || h > max) { if (w >= h) { h = Math.round(h * max / w); w = max; } else { w = Math.round(w * max / h); h = max; } }
+          var c = document.createElement("canvas"); c.width = w; c.height = h;
+          c.getContext("2d").drawImage(im, 0, 0, w, h);
+          cb(c.toDataURL("image/jpeg", 0.75));
+        };
+        im.src = fr.result;
+      };
+      fr.readAsDataURL(file);
+    }
+
+    window.addEventListener("load", function () {
+      drawCal();
+      render();
+
+      document.getElementById("tabs").onclick = function (e) {
+        var b = e.target;
+        while (b && b.tagName !== "BUTTON") b = b.parentNode;
+        if (!b || !b.getAttribute("data-tab")) return;
+        var btns = document.querySelectorAll("#tabs button"), i;
+        for (i = 0; i < btns.length; i++) btns[i].className = "";
+        b.className = "active";
+        tab = b.getAttribute("data-tab");
+        render();
+      };
+      document.getElementById("memberFilter").onchange = render;
+      document.getElementById("prevM").onclick = function () { calMonth--; if (calMonth < 0) { calMonth = 11; calYear--; } drawCal(); };
+      document.getElementById("nextM").onclick = function () { calMonth++; if (calMonth > 11) { calMonth = 0; calYear++; } drawCal(); };
+      document.getElementById("notifBtn").onclick = function () { showNotif = !showNotif; for (var i = 0; i < db.notifs.length; i++) db.notifs[i].read = true; save(); render(); };
+
+      var authBox = document.getElementById("authBox");
+      document.getElementById("openAuth").onclick = function () { authBox.className = "show"; };
+      document.getElementById("closeAuth").onclick = function () { authBox.className = ""; };
+      document.getElementById("logoutBtn").onclick = function () { db.user = null; save(); render(); };
+      document.getElementById("mLogin").onclick = function () { mode = "login"; this.className = "active"; document.getElementById("mReg").className = ""; document.getElementById("authOk").textContent = "登入"; };
+      document.getElementById("mReg").onclick = function () { mode = "reg"; this.className = "active"; document.getElementById("mLogin").className = ""; document.getElementById("authOk").textContent = "註冊"; };
+      document.getElementById("authForm").onsubmit = function (e) {
+        e.preventDefault();
+        var u = document.getElementById("uInput").value.trim(), p = document.getElementById("pInput").value, i, found = null;
+        if (mode === "reg") {
+          for (i = 0; i < db.users.length; i++) if (db.users[i].u.toLowerCase() === u.toLowerCase()) found = db.users[i];
+          if (u.toLowerCase() === OWNER || found) return alert("帳號不可用");
+          db.users.push({ u: u, p: p }); db.user = u;
+        } else {
+          for (i = 0; i < db.users.length; i++) if (db.users[i].u.toLowerCase() === u.toLowerCase() && db.users[i].p === p) found = db.users[i];
+          if (!found) return alert("帳密錯誤");
+          db.user = found.u;
+        }
+        save(); authBox.className = ""; e.target.reset(); render();
+      };
+
+      document.getElementById("imgFile").onchange = function (e) { var f = e.target.files && e.target.files[0]; if (f) compress(f, function (d) { uploaded = d; }); };
+      document.getElementById("addForm").onsubmit = function (e) {
+        e.preventDefault(); if (!isOwner()) return;
+        var fd = new FormData(e.target);
+        db.merch.unshift({ id: String(Date.now()), title: String(fd.get("title") || "").trim(), member: String(fd.get("member") || "團款"), stage: String(fd.get("stage") || "upcoming"), shipDate: String(fd.get("shipDate") || ""), shipStatus: "pending", image: uploaded });
+        if (!save()) { db.merch.shift(); return; }
+        uploaded = ""; document.getElementById("imgFile").value = ""; e.target.reset(); render();
+      };
+      document.getElementById("editSelect").onchange = function (e) { loadEdit(e.target.value); };
+      document.getElementById("editForm").onsubmit = function (e) {
+        e.preventDefault(); if (!isOwner()) return;
+        var id = document.getElementById("editSelect").value, m = null, i;
+        for (i = 0; i < db.merch.length; i++) if (db.merch[i].id === id) m = db.merch[i];
+        if (!m) return;
+        var prev = m.shipStatus;
+        m.title = document.getElementById("editTitle").value.trim() || m.title;
+        m.stage = document.getElementById("editStage").value;
+        m.shipStatus = document.getElementById("editShip").value;
+        m.shipDate = document.getElementById("editDate").value;
+        if (prev !== "shipped" && m.shipStatus === "shipped") db.notifs.unshift({ t: m.title + " 已發貨", read: false });
+        save(); render(); alert("已更新");
+      };
+      document.getElementById("list").onclick = function (e) {
+        var b = e.target; while (b && !b.getAttribute) b = b.parentNode;
+        var id = b && b.getAttribute && b.getAttribute("data-del");
+        if (!id || !isOwner()) return;
+        var next = [], i;
+        for (i = 0; i < db.merch.length; i++) if (db.merch[i].id !== id) next.push(db.merch[i]);
+        db.merch = next; save(); render();
+      };
+    });
+  </script>
+</body>
+</html>
