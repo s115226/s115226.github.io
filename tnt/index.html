@@ -5,35 +5,31 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TNT 周邊日曆</title>
   <style>
-    body { margin:0; font-family:system-ui,sans-serif; background:#ebe3cb; color:#382c16; }
-    header { display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center; padding:12px 16px; background:#dfd4b4; border-bottom:1px solid #b8a572; }
-    nav, .auth { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
-    button, input, select { padding:7px 10px; border-radius:6px; border:1px solid #b8a572; background:#f3ecda; color:#382c16; }
-    button { cursor:pointer; }
-    button.active, button.primary { background:#b45309; color:#fff; border-color:#b45309; }
-    main { max-width:1040px; margin:16px auto; padding:0 12px; display:grid; gap:14px; }
-    .card { background:#dfd4b4; border:1px solid #b8a572; border-radius:10px; padding:14px; }
-    .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:10px; }
-    .item { background:#f3ecda; border:1px solid #b8a572; border-radius:8px; padding:10px; display:grid; gap:6px; }
-    .thumb { width:100%; height:140px; border-radius:6px; background:#d5c79e; display:flex; align-items:center; justify-content:center; font-weight:700; overflow:hidden; }
-    .thumb img { width:100%; height:100%; object-fit:cover; }
-    .cal-dow, .cal { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; }
-    .cal-dow { margin-bottom:6px; text-align:center; font-size:12px; color:#6b5b3b; font-weight:600; }
-    .day { min-height:96px; background:#f3ecda; border:1px solid #b8a572; border-radius:6px; padding:6px; font-size:12px; display:flex; flex-direction:column; gap:4px; }
-    .day.empty { background:#e4d9bc; opacity:0.6; }
-    .cal-item { display:flex; align-items:center; gap:5px; background:#dfd4b4; border:1px solid #b8a572; border-radius:5px; padding:3px; line-height:1.2; }
-    .cal-item img { width:26px; height:26px; object-fit:cover; border-radius:4px; flex:0 0 auto; background:#d5c79e; }
-    .cal-item span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11px; }
-    .form-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; align-items:center; }
-    .hide { display:none; }
-    .upload-btn { display:inline-flex; align-items:center; justify-content:center; padding:7px 10px; border-radius:6px; border:1px dashed #b45309; background:#f3ecda; cursor:pointer; font-size:13px; }
-    .preview-row { display:flex; align-items:center; gap:8px; font-size:12px; color:#6b5b3b; }
-    .preview-row img { width:48px; height:48px; object-fit:cover; border-radius:6px; border:1px solid #b8a572; }
-    .admin-block { margin-bottom:14px; padding-bottom:12px; border-bottom:1px solid #b8a572; display:grid; gap:12px; }
-    #authBox { position:fixed; inset:0; background:rgba(0,0,0,.45); display:none; align-items:center; justify-content:center; z-index:99; }
-    #authBox.show { display:flex; }
-    #authBox form { background:#dfd4b4; border:1px solid #b8a572; border-radius:10px; padding:16px; width:300px; display:grid; gap:8px; }
-    #errBar { margin:12px auto 0; max-width:1040px; padding:0 12px; color:#991b1b; font-size:13px; font-weight:600; }
+    body{margin:0;font-family:system-ui,sans-serif;background:#ebe3cb;color:#382c16}
+    header{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;padding:12px 16px;background:#dfd4b4;border-bottom:1px solid #b8a572}
+    nav,.auth{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+    button,input,select{padding:7px 10px;border-radius:6px;border:1px solid #b8a572;background:#f3ecda;color:#382c16}
+    button{cursor:pointer}
+    button.active,button.primary{background:#b45309;color:#fff;border-color:#b45309}
+    main{max-width:1040px;margin:16px auto;padding:0 12px;display:grid;gap:14px}
+    .card{background:#dfd4b4;border:1px solid #b8a572;border-radius:10px;padding:14px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+    .item{background:#f3ecda;border:1px solid #b8a572;border-radius:8px;padding:10px;display:grid;gap:6px}
+    .thumb{width:100%;height:140px;border-radius:6px;background:#d5c79e;display:flex;align-items:center;justify-content:center;overflow:hidden;font-weight:700}
+    .thumb img{width:100%;height:100%;object-fit:cover}
+    .cal-dow,.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+    .cal-dow{margin-bottom:6px;text-align:center;font-size:12px;color:#6b5b3b;font-weight:600}
+    .day{min-height:94px;background:#f3ecda;border:1px solid #b8a572;border-radius:6px;padding:6px;font-size:12px;display:flex;flex-direction:column;gap:4px}
+    .day.empty{background:#e4d9bc;opacity:.6}
+    .cal-item{display:flex;align-items:center;gap:5px;background:#dfd4b4;border:1px solid #b8a572;border-radius:5px;padding:3px}
+    .cal-item img{width:26px;height:26px;object-fit:cover;border-radius:4px;flex:0 0 auto}
+    .cal-item span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+    .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;align-items:center}
+    .hide{display:none}
+    .upload-btn{display:inline-flex;align-items:center;justify-content:center;padding:7px 10px;border-radius:6px;border:1px dashed #b45309;background:#f3ecda;cursor:pointer;font-size:13px}
+    #authBox{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:99}
+    #authBox.show{display:flex}
+    #authBox form{background:#dfd4b4;border:1px solid #b8a572;border-radius:10px;padding:16px;width:300px;display:grid;gap:8px}
   </style>
 </head>
 <body>
@@ -52,8 +48,6 @@
       <button type="button" id="logoutBtn" class="hide">登出</button>
     </div>
   </header>
-
-  <div id="errBar"></div>
 
   <main>
     <section class="card hide" id="catalogCard">
@@ -77,85 +71,39 @@
         <h3 id="calTitle" style="margin:0">2026 / 12 發貨日曆</h3>
         <button type="button" id="nextM">下月</button>
       </div>
-      <div class="cal-dow">
-        <div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div>
-      </div>
+      <div class="cal-dow"><div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div></div>
       <div class="cal" id="calGrid"></div>
     </section>
 
     <section class="card hide" id="profileCard">
       <h3 style="margin-top:0">我的主頁</h3>
-      <div id="adminBox" class="hide admin-block">
-        <div>
-          <h4 style="margin:0 0 8px">新增品項（站長）</h4>
-          <form class="form-grid" id="addForm">
-            <input name="title" placeholder="品項名稱" required />
-            <select name="member">
-              <option value="團款">團款</option>
-              <option value="馬嘉祺">馬嘉祺</option><option value="丁程鑫">丁程鑫</option>
-              <option value="宋亞軒">宋亞軒</option><option value="劉耀文">劉耀文</option>
-              <option value="張真源">張真源</option><option value="嚴浩翔">嚴浩翔</option>
-              <option value="賀峻霖">賀峻霖</option>
-            </select>
-            <select name="stage">
-              <option value="upcoming">即將上新</option>
-              <option value="hot">熱賣中</option>
-              <option value="archive">上新紀錄</option>
-            </select>
-            <input type="date" name="shipDate" />
-            <label class="upload-btn">
-              上傳圖片 <input type="file" id="imgFile" accept="image/*" hidden />
-            </label>
-            <button type="submit" class="primary">新增</button>
-          </form>
-          <div class="preview-row" id="imgPreviewRow" style="margin-top:8px;display:none">
-            <img id="imgPreview" alt="預覽圖" />
-            <span id="imgPreviewText">已選擇圖片</span>
-            <button type="button" id="clearImgBtn">移除圖片</button>
-          </div>
-        </div>
+      <div id="adminBox" class="hide" style="margin-bottom:14px;display:grid;gap:10px">
+        <form class="form-grid" id="addForm">
+          <input name="title" placeholder="新增品項名稱" required />
+          <select name="member">
+            <option value="團款">團款</option><option value="馬嘉祺">馬嘉祺</option><option value="丁程鑫">丁程鑫</option>
+            <option value="宋亞軒">宋亞軒</option><option value="劉耀文">劉耀文</option><option value="張真源">張真源</option>
+            <option value="嚴浩翔">嚴浩翔</option><option value="賀峻霖">賀峻霖</option>
+          </select>
+          <select name="stage">
+            <option value="upcoming">即將上新</option><option value="hot">熱賣中</option><option value="archive">上新紀錄</option>
+          </select>
+          <input type="date" name="shipDate" />
+          <label class="upload-btn">上傳圖片 <input type="file" id="imgFile" accept="image/*" hidden /></label>
+          <button type="submit" class="primary">新增</button>
+        </form>
 
-        <div id="editSection" style="padding-top:10px;border-top:1px dashed #b8a572">
-          <h4 style="margin:0 0 8px">編輯品項（站長）</h4>
-          <form class="form-grid" id="editForm">
-            <select id="editSelect" required></select>
-            <input id="editTitle" placeholder="品項名稱" required />
-            <select id="editMember">
-              <option value="團款">團款</option>
-              <option value="馬嘉祺">馬嘉祺</option><option value="丁程鑫">丁程鑫</option>
-              <option value="宋亞軒">宋亞軒</option><option value="劉耀文">劉耀文</option>
-              <option value="張真源">張真源</option><option value="嚴浩翔">嚴浩翔</option>
-              <option value="賀峻霖">賀峻霖</option>
-            </select>
-            <select id="editStage">
-              <option value="upcoming">即將上新</option>
-              <option value="hot">熱賣中</option>
-              <option value="archive">上新紀錄</option>
-            </select>
-            <select id="editShipStatus">
-              <option value="pending">待發貨</option>
-              <option value="shipped">已發貨</option>
-            </select>
-            <input type="date" id="editShipDate" />
-            <label class="upload-btn">
-              替換圖片 <input type="file" id="editImgFile" accept="image/*" hidden />
-            </label>
-            <button type="button" id="clearEditImgBtn">清除圖片</button>
-            <button type="submit" class="primary">儲存編輯</button>
-          </form>
-          <div class="preview-row" id="editPreviewRow" style="margin-top:8px;display:none">
-            <img id="editPreview" alt="編輯預覽圖" />
-            <span>目前編輯品項圖片</span>
-          </div>
-        </div>
-      </div>
-
-      <div id="buyArea" class="hide" style="margin-bottom:12px">
-        <h4>新增我的購買紀錄</h4>
-        <form class="form-grid" id="buyForm">
-          <select id="buyMerch"></select>
-          <input id="buyChannel" placeholder="通路/單號" />
-          <button type="submit" class="primary">記一筆</button>
+        <form class="form-grid" id="editForm">
+          <select id="editSelect"></select>
+          <input id="editTitle" placeholder="編輯品項名稱" />
+          <select id="editStage">
+            <option value="upcoming">即將上新</option><option value="hot">熱賣中</option><option value="archive">上新紀錄</option>
+          </select>
+          <select id="editShip">
+            <option value="pending">待發貨</option><option value="shipped">已發貨</option>
+          </select>
+          <input type="date" id="editDate" />
+          <button type="submit" class="primary">儲存編輯</button>
         </form>
       </div>
       <div id="myPurchases">請先登入查看個人購買紀錄。</div>
@@ -183,10 +131,9 @@
   </div>
 
   <script>
-    (function () {
-      const showErr = (msg) => {
-        const bar = document.getElementById("errBar");
-        if (bar) bar.textContent = "腳本錯誤：" + msg;
-      };
-      window.onerror = (msg, _src, line) => showErr(`${msg} (line ${line})`);
-      window.onunhandledrejection = (ev) => showErr(ev
+    const KEY="tnt_cal_v10",OWNER="immelody_y7",PW="585shock139";
+    const STAGE={upcoming:"即將上新",hot:"熱賣中",archive:"上新紀錄"};
+    let db={user:null,users:[{u:OWNER,p:PW}],merch:[],purchases:[],notifs:[]};
+    try{const r=localStorage.getItem(KEY);if(r){const p=JSON.parse(r);if(p&&Array.isArray(p.merch))db=Object.assign(db,p)}}catch(_){}
+    let tab="shipping",mode="login",showNotif=false,cal=new Date(2026,11,1),uploaded="";
+    const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch(_){alert("
