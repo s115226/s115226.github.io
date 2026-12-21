@@ -13,10 +13,12 @@
     button.active,button.primary{background:#b45309;color:#fff;border-color:#b45309}
     main{max-width:1040px;margin:16px auto;padding:0 12px;display:grid;gap:14px}
     .card{background:#dfd4b4;border:1px solid #b8a572;border-radius:10px;padding:14px}
-    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
     .item{background:#f3ecda;border:1px solid #b8a572;border-radius:8px;padding:10px;display:grid;gap:6px}
     .thumb{width:100%;height:140px;border-radius:6px;background:#d5c79e;display:flex;align-items:center;justify-content:center;overflow:hidden;font-weight:700}
     .thumb img{width:100%;height:100%;object-fit:cover}
+    .progress-box{background:#ebe3cb;border:1px solid #b8a572;border-radius:6px;padding:6px 8px;font-size:12px;display:grid;gap:4px}
+    .progress-done{background:#dcfce7;border-color:#15803d;color:#14532d;font-weight:600}
     .cal-dow,.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
     .cal-dow{margin-bottom:6px;text-align:center;font-size:12px;color:#6b5b3b;font-weight:600}
     .day{min-height:94px;background:#f3ecda;border:1px solid #b8a572;border-radius:6px;padding:6px;font-size:12px;display:flex;flex-direction:column;gap:4px}
@@ -30,6 +32,7 @@
     .pending-card{background:#f3ecda;border:1px solid #b8a572;border-radius:8px;padding:10px;display:grid;gap:6px}
     .muted{color:#6b5b3b;font-size:12px}
     #authBox{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:99}
+    #authBox.show{display:flex}
     #authBox form{background:#dfd4b4;border:1px solid #b8a572;border-radius:10px;padding:16px;width:300px;display:grid;gap:8px}
     #err{color:#991b1b;font-size:12px;padding:6px 16px;font-weight:600}
   </style>
@@ -44,7 +47,7 @@
       <button type="button" data-tab="profile">我的主頁</button>
     </nav>
     <div class="auth">
-      <span class="ver">v14-review</span>
+      <span class="ver">v15-progress</span>
       <button type="button" id="notifBtn">通知 (<span id="unread">0</span>)</button>
       <span id="userLabel">未登入</span>
       <button type="button" class="primary" id="openAuth">登入/註冊</button>
@@ -93,7 +96,7 @@
             <option value="upcoming">即將上新</option><option value="hot">熱賣中</option><option value="archive">上新紀錄</option>
           </select>
           <input type="date" name="shipDate" />
-          <input name="shipProgress" placeholder="發貨進度（如：2026-11-15 付款）" />
+          <input name="shipProgress" placeholder="發貨進度（如：2026-11-15 付款 或 已發完）" />
           <label class="upload-btn">上傳圖片 <input type="file" id="imgFile" accept="image/*" style="display:none" /></label>
           <button type="submit" class="primary" id="submitBtn">新增</button>
         </form>
@@ -115,7 +118,7 @@
             <option value="pending">待發貨</option><option value="shipped">已發貨</option>
           </select>
           <input type="date" id="editDate" />
-          <input id="editProgress" placeholder="發貨進度（如：2026-11-15 付款）" />
+          <input id="editProgress" placeholder="發貨進度（如：2026-11-15 付款 或 已發完）" />
           <button type="submit" class="primary">儲存編輯</button>
         </form>
       </div>
@@ -152,7 +155,7 @@
     };
 
     (function () {
-      var KEY = "tnt_cal_v14", OWNER = "immelody_y7", PW = "585shock139";
+      var KEY = "tnt_cal_v15", OWNER = "immelody_y7", PW = "585shock139";
       var STAGE = { upcoming: "即將上新", hot: "熱賣中", archive: "上新紀錄" };
       var db = { user: null, users: [{ u: OWNER, p: PW }], merch: [], pendingMerch: [], purchases: [], notifs: [] };
 
@@ -208,7 +211,7 @@
           for (j = 0; j < db.merch.length; j++) {
             var x = db.merch[j];
             if (x.shipDate === key) {
-              var prog = x.shipProgress ? ' <span class="muted">(' + esc(x.shipProgress) + ")</span>" : "";
+              var prog = x.shipProgress ? ' <span class="muted">[' + esc(x.shipProgress) + "]</span>" : "";
               list += '<div class="cal-item">' + (x.image ? '<img src="' + x.image + '" alt="">' : "") + "<span>" + esc(x.title) + prog + "</span></div>";
             }
           }
@@ -225,230 +228,4 @@
         document.getElementById("editSelect").value = m.id;
         document.getElementById("editTitle").value = m.title;
         document.getElementById("editStage").value = m.stage;
-        document.getElementById("editShip").value = m.shipStatus;
-        document.getElementById("editDate").value = m.shipDate || "";
-        document.getElementById("editProgress").value = m.shipProgress || "";
-      }
-
-      function renderPending() {
-        var box = document.getElementById("pendingList");
-        if (!box) return;
-        if (!db.pendingMerch.length) { box.innerHTML = '<div class="muted">目前沒有待審批的周邊。</div>'; return; }
-        var html = "", i, p;
-        for (i = 0; i < db.pendingMerch.length; i++) {
-          p = db.pendingMerch[i];
-          html += '<div class="pending-card">' +
-            '<div><b>' + esc(p.title) + '</b> <span class="muted">(' + esc(p.member) + '｜' + esc(STAGE[p.stage] || p.stage) + ')</span></div>' +
-            '<div class="muted">提交者：' + esc(p.submittedBy || "客戶") + '｜發貨日：' + esc(p.shipDate || "-") + '｜發貨進度：' + esc(p.shipProgress || "未填寫") + '</div>' +
-            '<div style="display:flex;gap:6px">' +
-              '<button type="button" class="primary" data-approve="' + esc(p.id) + '">核准上架</button>' +
-              '<button type="button" data-reject="' + esc(p.id) + '">駁回</button>' +
-            '</div></div>';
-        }
-        box.innerHTML = html;
-      }
-
-      function render() {
-        var owner = isOwner(), i, unread = 0;
-        document.getElementById("userLabel").textContent = db.user ? (owner ? db.user + " (站長)" : db.user) : "未登入";
-        document.getElementById("openAuth").style.display = db.user ? "none" : "inline-block";
-        document.getElementById("logoutBtn").style.display = db.user ? "inline-block" : "none";
-        for (i = 0; i < db.notifs.length; i++) if (!db.notifs[i].read) unread++;
-        document.getElementById("unread").textContent = unread;
-
-        document.getElementById("catalogCard").style.display = (tab === "shipping" || tab === "profile") ? "none" : "block";
-        document.getElementById("calCard").style.display = (tab === "shipping") ? "block" : "none";
-        document.getElementById("profileCard").style.display = (tab === "profile") ? "block" : "none";
-        document.getElementById("notifCard").style.display = showNotif ? "block" : "none";
-
-        document.getElementById("submitBox").style.display = db.user ? "block" : "none";
-        document.getElementById("submitTitle").textContent = owner ? "新增周邊（站長直接上架）" : "提交新周邊（需站長審批）";
-        document.getElementById("submitBtn").textContent = owner ? "直接上架" : "送出審批";
-        document.getElementById("adminBox").style.display = owner ? "block" : "none";
-
-        drawCal();
-
-        var f = document.getElementById("memberFilter").value;
-        document.getElementById("title").textContent = STAGE[tab] || "";
-        var itemsHtml = "";
-        for (i = 0; i < db.merch.length; i++) {
-          var m = db.merch[i];
-          if (m.stage === tab && (!f || m.member === f)) {
-            itemsHtml += '<div class="item"><div class="thumb">' + (m.image ? '<img src="' + m.image + '" alt="">' : "無圖片") + "</div>" +
-              "<strong>" + esc(m.title) + "</strong>" +
-              "<div>" + esc(m.member) + "｜" + (m.shipStatus === "shipped" ? "已發貨" : "待發貨") + "｜" + esc(m.shipDate || "-") + "</div>" +
-              '<div class="muted">發貨進度：' + esc(m.shipProgress || "未填寫") + "</div>" +
-              (owner ? '<div><button type="button" data-del="' + esc(m.id) + '">刪除</button></div>' : "") + "</div>";
-          }
-        }
-        document.getElementById("list").innerHTML = itemsHtml || "尚無品項";
-
-        if (owner) {
-          renderPending();
-          var sel = document.getElementById("editSelect"), opts = "";
-          for (i = 0; i < db.merch.length; i++) opts += '<option value="' + esc(db.merch[i].id) + '">' + esc(db.merch[i].title) + "</option>";
-          sel.innerHTML = opts;
-          if (db.merch.length) loadEdit(sel.value || db.merch[0].id);
-        }
-
-        if (db.user) {
-          var minePend = [];
-          for (i = 0; i < db.pendingMerch.length; i++) {
-            if (db.pendingMerch[i].submittedBy === db.user) minePend.push(db.pendingMerch[i].title + "（審批中）");
-          }
-          document.getElementById("mySubmissions").innerHTML = minePend.length ? '<div class="muted">你的待審批投稿：' + esc(minePend.join("、")) + "</div>" : "";
-          var pList = [];
-          for (i = 0; i < db.purchases.length; i++) if (db.purchases[i].user === db.user) pList.push("• " + db.purchases[i].title);
-          document.getElementById("myPurchases").textContent = pList.join(" / ") || "尚無購買紀錄";
-        } else {
-          document.getElementById("mySubmissions").innerHTML = "";
-          document.getElementById("myPurchases").textContent = "請先登入查看個人購買紀錄。";
-        }
-
-        var nHtml = "";
-        for (i = 0; i < db.notifs.length; i++) nHtml += "<div>" + (db.notifs[i].read ? "" : "🔴 ") + esc(db.notifs[i].t) + "</div>";
-        document.getElementById("notifList").innerHTML = nHtml || "尚無通知";
-      }
-
-      function compress(file, cb) {
-        var fr = new FileReader();
-        fr.onload = function () {
-          var im = new Image();
-          im.onload = function () {
-            var w = im.width, h = im.height, max = 720;
-            if (w > max || h > max) { if (w >= h) { h = Math.round(h * max / w); w = max; } else { w = Math.round(w * max / h); h = max; } }
-            var c = document.createElement("canvas"); c.width = w; c.height = h;
-            c.getContext("2d").drawImage(im, 0, 0, w, h);
-            cb(c.toDataURL("image/jpeg", 0.75));
-          };
-          im.src = fr.result;
-        };
-        fr.readAsDataURL(file);
-      }
-
-      window.addEventListener("load", function () {
-        drawCal();
-        render();
-
-        document.getElementById("tabs").onclick = function (e) {
-          var b = e.target; while (b && b.tagName !== "BUTTON") b = b.parentNode;
-          if (!b || !b.getAttribute("data-tab")) return;
-          var btns = document.querySelectorAll("#tabs button"), i;
-          for (i = 0; i < btns.length; i++) btns[i].className = "";
-          b.className = "active"; tab = b.getAttribute("data-tab"); render();
-        };
-        document.getElementById("memberFilter").onchange = render;
-        document.getElementById("prevM").onclick = function () { calMonth--; if (calMonth < 0) { calMonth = 11; calYear--; } drawCal(); };
-        document.getElementById("nextM").onclick = function () { calMonth++; if (calMonth > 11) { calMonth = 0; calYear++; } drawCal(); };
-        document.getElementById("notifBtn").onclick = function () { showNotif = !showNotif; for (var i = 0; i < db.notifs.length; i++) db.notifs[i].read = true; save(); render(); };
-
-        var authBox = document.getElementById("authBox");
-        document.getElementById("openAuth").onclick = function () { authBox.className = "show"; };
-        document.getElementById("closeAuth").onclick = function () { authBox.className = ""; };
-        document.getElementById("logoutBtn").onclick = function () { db.user = null; save(); render(); };
-        document.getElementById("mLogin").onclick = function () { mode = "login"; this.className = "active"; document.getElementById("mReg").className = ""; document.getElementById("authOk").textContent = "登入"; };
-        document.getElementById("mReg").onclick = function () { mode = "reg"; this.className = "active"; document.getElementById("mLogin").className = ""; document.getElementById("authOk").textContent = "註冊"; };
-        document.getElementById("authForm").onsubmit = function (e) {
-          e.preventDefault();
-          var u = document.getElementById("uInput").value.trim(), p = document.getElementById("pInput").value, i, found = null;
-          if (mode === "reg") {
-            for (i = 0; i < db.users.length; i++) if (db.users[i].u.toLowerCase() === u.toLowerCase()) found = db.users[i];
-            if (u.toLowerCase() === OWNER || found) return alert("帳號不可用");
-            db.users.push({ u: u, p: p }); db.user = u;
-          } else {
-            for (i = 0; i < db.users.length; i++) if (db.users[i].u.toLowerCase() === u.toLowerCase() && db.users[i].p === p) found = db.users[i];
-            if (!found) return alert("帳密錯誤");
-            db.user = found.u;
-          }
-          save(); authBox.className = ""; e.target.reset(); render();
-        };
-
-        document.getElementById("imgFile").onchange = function (e) {
-          var f = e.target.files && e.target.files[0];
-          if (f) compress(f, function (d) { uploaded = d; document.getElementById("imgStatus").textContent = "已載入圖片：" + f.name; });
-        };
-
-        document.getElementById("addForm").onsubmit = function (e) {
-          e.preventDefault(); if (!db.user) return alert("請先登入");
-          var fd = new FormData(e.target);
-          var title = String(fd.get("title") || "").trim();
-          var member = String(fd.get("member") || "團款");
-          if (!title) return;
-          if (isDuplicate(title, member)) return alert("這個成員已有同名周邊，不能重複添加");
-          var item = {
-            id: String(Date.now()),
-            title: title,
-            member: member,
-            stage: String(fd.get("stage") || "upcoming"),
-            shipDate: String(fd.get("shipDate") || ""),
-            shipProgress: String(fd.get("shipProgress") || "").trim(),
-            shipStatus: "pending",
-            image: uploaded,
-            submittedBy: db.user
-          };
-          if (isOwner()) {
-            db.merch.unshift(item);
-            if (!save()) { db.merch.shift(); return; }
-            alert("已直接上架");
-          } else {
-            db.pendingMerch.unshift(item);
-            if (!save()) { db.pendingMerch.shift(); return; }
-            db.notifs.unshift({ t: "新周邊投稿待審批：" + member + " - " + title, read: false });
-            save();
-            alert("已送出審批，站長核准後才會出現在網站");
-          }
-          uploaded = ""; document.getElementById("imgFile").value = ""; document.getElementById("imgStatus").textContent = "";
-          e.target.reset(); render();
-        };
-
-        document.getElementById("pendingList").onclick = function (e) {
-          if (!isOwner()) return;
-          var btn = e.target; while (btn && !btn.getAttribute) btn = btn.parentNode;
-          var appId = btn && btn.getAttribute("data-approve");
-          var rejId = btn && btn.getAttribute("data-reject");
-          var i, idx = -1, p = null;
-          if (appId) {
-            for (i = 0; i < db.pendingMerch.length; i++) if (db.pendingMerch[i].id === appId) { idx = i; p = db.pendingMerch[i]; break; }
-            if (!p) return;
-            if (isDuplicate(p.title, p.member, p.id)) return alert("網站已存在同名周邊，無法核准");
-            db.pendingMerch.splice(idx, 1);
-            db.merch.unshift(p);
-            db.notifs.unshift({ t: "已核准上架：" + p.member + " - " + p.title, read: false });
-            save(); render(); alert("已核准上架");
-          } else if (rejId) {
-            for (i = 0; i < db.pendingMerch.length; i++) if (db.pendingMerch[i].id === rejId) { idx = i; p = db.pendingMerch[i]; break; }
-            if (!p) return;
-            db.pendingMerch.splice(idx, 1);
-            save(); render(); alert("已駁回該投稿");
-          }
-        };
-
-        document.getElementById("editSelect").onchange = function (e) { loadEdit(e.target.value); };
-        document.getElementById("editForm").onsubmit = function (e) {
-          e.preventDefault(); if (!isOwner()) return;
-          var id = document.getElementById("editSelect").value, m = null, i;
-          for (i = 0; i < db.merch.length; i++) if (db.merch[i].id === id) m = db.merch[i];
-          if (!m) return;
-          var prev = m.shipStatus;
-          m.title = document.getElementById("editTitle").value.trim() || m.title;
-          m.stage = document.getElementById("editStage").value;
-          m.shipStatus = document.getElementById("editShip").value;
-          m.shipDate = document.getElementById("editDate").value;
-          m.shipProgress = document.getElementById("editProgress").value.trim();
-          if (prev !== "shipped" && m.shipStatus === "shipped") db.notifs.unshift({ t: m.title + " 已發貨", read: false });
-          save(); render(); alert("已更新");
-        };
-
-        document.getElementById("list").onclick = function (e) {
-          var b = e.target; while (b && !b.getAttribute) b = b.parentNode;
-          var id = b && b.getAttribute && b.getAttribute("data-del");
-          if (!id || !isOwner()) return;
-          var next = [], i;
-          for (i = 0; i < db.merch.length; i++) if (db.merch[i].id !== id) next.push(db.merch[i]);
-          db.merch = next; save(); render();
-        };
-      });
-    })();
-  </script>
-</body>
-</html>
+        document
