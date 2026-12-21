@@ -5,34 +5,39 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TNT 時代少年團｜周邊日曆與帳本</title>
   <style>
-    :root { --bg:#0d1017; --card:#161b26; --card2:#1d2433; --border:#2c354a; --text:#f3f6ff; --muted:#9aa6c2; --accent:#ff5c8a; --accent2:#6ee7b7; }
+    :root {
+      --bg:#fffdf5; --card:#fff9e4; --card2:#fef3c7; --border:#e6cf8a;
+      --text:#3b2f16; --muted:#7c6a43; --accent:#d97706; --accent2:#15803d;
+    }
     * { box-sizing:border-box; }
     body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); }
-    header { display:flex; flex-wrap:wrap; gap:12px; justify-content:space-between; align-items:center; padding:14px 20px; border-bottom:1px solid var(--border); background:#121621; position:sticky; top:0; z-index:10; }
+    header { display:flex; flex-wrap:wrap; gap:12px; justify-content:space-between; align-items:center; padding:14px 20px; border-bottom:1px solid var(--border); background:#fef6d8; position:sticky; top:0; z-index:10; }
     .nav,.user-bar,.row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
     .row { justify-content:space-between; }
-    button,select,input { background:var(--card2); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:8px 12px; font-size:0.9rem; }
+    button,select,input { background:#fffdf7; color:var(--text); border:1px solid var(--border); border-radius:8px; padding:8px 12px; font-size:0.9rem; }
     button { cursor:pointer; }
     button.active,button.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
-    .badge { display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:999px; font-size:0.75rem; background:var(--card2); border:1px solid var(--border); }
-    .dot { width:8px; height:8px; border-radius:50%; background:var(--accent); display:inline-block; }
+    .badge { display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:999px; font-size:0.75rem; background:#fde68a; color:#45320c; border:1px solid var(--border); }
+    .dot { width:8px; height:8px; border-radius:50%; background:#dc2626; display:inline-block; }
     main { max-width:1180px; margin:20px auto; padding:0 16px; display:grid; gap:18px; }
     .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; }
     .grid-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; }
-    .item-card { background:var(--card2); border:1px solid var(--border); border-radius:10px; padding:14px; display:grid; gap:8px; }
+    .item-card { background:#fffdf7; border:1px solid var(--border); border-radius:10px; padding:14px; display:grid; gap:8px; }
+    .thumb { width:100%; height:168px; object-fit:cover; border-radius:8px; background:#fef3c7; border:1px solid var(--border); }
+    .thumb-sm { width:44px; height:44px; object-fit:cover; border-radius:6px; border:1px solid var(--border); vertical-align:middle; margin-right:8px; }
     .muted { color:var(--muted); font-size:0.85rem; }
     .cal-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
     .cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; }
     .dow { text-align:center; color:var(--muted); font-size:0.82rem; padding:4px 0; }
-    .day { min-height:92px; border:1px solid var(--border); border-radius:8px; padding:6px; background:#121722; font-size:0.82rem; }
-    .day.muted { opacity:0.35; }
-    .pill { display:block; margin-top:4px; padding:3px 6px; border-radius:6px; font-size:0.74rem; background:rgba(110,231,183,.14); border-left:3px solid var(--accent2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .day { min-height:92px; border:1px solid var(--border); border-radius:8px; padding:6px; background:#fffdf7; font-size:0.82rem; }
+    .day.muted { opacity:0.45; }
+    .pill { display:block; margin-top:4px; padding:3px 6px; border-radius:6px; font-size:0.74rem; background:#dcfce7; color:#14532d; border-left:3px solid var(--accent2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     form.grid-form { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; }
     table { width:100%; border-collapse:collapse; font-size:0.88rem; }
     th,td { padding:9px 8px; border-bottom:1px solid var(--border); text-align:left; }
-    .log-box { background:#0f131c; border:1px solid var(--border); border-radius:8px; padding:10px; font-size:0.82rem; display:grid; gap:6px; max-height:260px; overflow:auto; }
-    .toast { position:fixed; right:18px; bottom:18px; background:#1e293b; border:1px solid var(--accent2); color:var(--text); padding:12px 16px; border-radius:10px; display:none; z-index:50; max-width:340px; }
-    .modal-backdrop { position:fixed; inset:0; background:rgba(0,0,0,.65); display:none; align-items:center; justify-content:center; z-index:40; padding:16px; }
+    .log-box { background:#fffdf7; border:1px solid var(--border); border-radius:8px; padding:10px; font-size:0.82rem; display:grid; gap:6px; max-height:260px; overflow:auto; }
+    .toast { position:fixed; right:18px; bottom:18px; background:#fef3c7; border:1px solid var(--accent); color:var(--text); padding:12px 16px; border-radius:10px; display:none; z-index:50; max-width:340px; font-weight:600; }
+    .modal-backdrop { position:fixed; inset:0; background:rgba(59,47,22,.45); display:none; align-items:center; justify-content:center; z-index:40; padding:16px; }
     .modal-backdrop.open { display:flex; }
     .modal-box { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:18px; width:min(420px,92vw); display:grid; gap:10px; }
   </style>
@@ -48,7 +53,7 @@
       <button type="button" data-tab="hot">熱賣中</button>
       <button type="button" data-tab="archive">上新紀錄</button>
       <button type="button" data-tab="shipping">發貨日曆</button>
-      <button type="button" data-tab="profile">我的主頁</button>
+      <button type="button" class="nav-profile" data-tab="profile">我的主頁</button>
     </nav>
     <div class="user-bar">
       <button type="button" id="notifBtn">通知中心 <span class="badge"><span class="dot"></span><span id="unreadCount">0</span></span></button>
@@ -86,226 +91,14 @@
 
     <section class="card" id="profileSection" style="display:none">
       <h3 style="margin-top:0">我的主頁</h3>
-      <div id="adminMerchPanel" style="display:none;margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid var(--border)">
-        <h4 style="margin:0 0 10px">站長專屬｜新增公開周邊品項</h4>
-        <form class="grid-form" id="merchForm">
-          <input name="title" placeholder="品項名稱" required />
-          <select name="member">
-            <option value="團款">團款</option>
-            <option value="馬嘉祺">馬嘉祺</option><option value="丁程鑫">丁程鑫</option>
-            <option value="宋亞軒">宋亞軒</option><option value="劉耀文">劉耀文</option>
-            <option value="張真源">張真源</option><option value="嚴浩翔">嚴浩翔</option>
-            <option value="賀峻霖">賀峻霖</option>
-          </select>
-          <select name="stage">
-            <option value="upcoming">即將上新</option>
-            <option value="hot">熱賣中</option>
-            <option value="archive">上新紀錄</option>
-          </select>
-          <input type="date" name="releaseDate" />
-          <input type="date" name="shipDate" />
-          <input type="number" name="price" placeholder="官方定價" min="0" value="0" />
-          <button class="primary" type="submit">新增品項</button>
-        </form>
-      </div>
-      <h4 style="margin:0 0 10px">個人購買紀錄</h4>
-      <div id="profileLocked" class="muted" style="margin-bottom:12px">請先登入帳號，才能建立與查看自己的購買紀錄。</div>
-      <form class="grid-form" id="purchaseForm" style="margin-bottom:14px;display:none">
-        <select name="merchId" id="purchaseMerchSelect"></select>
-        <input type="number" name="qty" min="1" value="1" placeholder="數量" />
-        <input type="number" name="paid" min="0" value="0" placeholder="實付金額" />
-        <input name="channel" placeholder="購買通路" />
-        <input name="tracking" placeholder="集運/物流單號" />
-        <button class="primary" type="submit">新增我的購買</button>
-      </form>
-      <div class="muted" id="myStats" style="margin-bottom:10px"></div>
-      <div style="overflow-x:auto">
-        <table>
-          <thead><tr><th>品項</th><th>數量</th><th>實付</th><th>通路</th><th>單號</th><th>發貨狀態</th></tr></thead>
-          <tbody id="myPurchasesBody"></tbody>
-        </table>
-      </div>
-    </section>
 
-    <section class="card" id="notifSection" style="display:none">
-      <div class="row" style="margin-bottom:8px">
-        <h3 style="margin:0">發貨通知中心</h3>
-        <button type="button" id="markAllRead">全部標示已讀</button>
-      </div>
-      <div class="log-box" id="notifList"></div>
-    </section>
-  </main>
-
-  <div class="modal-backdrop" id="authModal">
-    <div class="modal-box">
-      <div class="row" style="justify-content:flex-start">
-        <button type="button" id="modeLogin" class="active">帳號登入</button>
-        <button type="button" id="modeRegister">建立新帳號</button>
-      </div>
-      <form id="authForm" style="display:grid;gap:10px">
-        <input id="authUser" placeholder="帳號" required />
-        <input id="authPass" type="password" placeholder="密碼" required />
-        <div class="row">
-          <button type="button" id="closeAuthBtn">取消</button>
-          <button type="submit" class="primary" id="authSubmitBtn">登入</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <div class="toast" id="toast"></div>
-
-  <script>
-    const KEY = "tnt_merch_platform_v4";
-    const OWNER_USER = "immelody_y7";
-    const OWNER_PASS = "585shock139";
-    const STAGE_MAP = { upcoming:"即將上新", hot:"熱賣中", archive:"上新紀錄" };
-    const SHIP_MAP = { pending:"待發貨", shipped:"已發貨", arrived:"已到貨" };
-
-    const defaultState = () => ({
-      sessionUser: null,
-      users: [{ username: OWNER_USER, password: OWNER_PASS, role: "admin" }],
-      merch: [
-        { id:"m1", title:"加冕禮演唱會應援棒", member:"團款", stage:"hot", releaseDate:"2026-12-15", shipDate:"2026-12-26", price:168, shipStatus:"pending" },
-        { id:"m2", title:"宋亞軒生日拍立得套組", member:"宋亞軒", stage:"upcoming", releaseDate:"2026-12-28", shipDate:"2027-01-20", price:88, shipStatus:"pending" },
-        { id:"m3", title:"三專實體寫真書", member:"團款", stage:"archive", releaseDate:"2026-11-10", shipDate:"2026-12-02", price:128, shipStatus:"arrived" }
-      ],
-      purchases: [],
-      notifications: [{ id:"n1", time:"2026-12-18 14:20", title:"三專實體寫真書已更新物流狀態", read:false }]
-    });
-
-    let state = defaultState();
-    try {
-      const saved = JSON.parse(localStorage.getItem(KEY) || "null");
-      if (saved && Array.isArray(saved.merch)) state = { ...defaultState(), ...saved };
-    } catch (_) {}
-
-    let tab = "upcoming", showNotif = false, authMode = "login", calDate = new Date(2026, 11, 1);
-    const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (_) {} };
-    const currentUser = () => state.users.find(u => u.username === state.sessionUser) || null;
-    const isOwner = () => { const u = currentUser(); return Boolean(u && u.username.toLowerCase() === OWNER_USER.toLowerCase()); };
-    const toast = (msg) => {
-      const el = document.getElementById("toast");
-      el.textContent = msg; el.style.display = "block";
-      clearTimeout(window._t); window._t = setTimeout(() => { el.style.display = "none"; }, 3000);
-    };
-
-    function renderAll() {
-      const u = currentUser(), owner = isOwner();
-      document.getElementById("currentUserBadge").textContent = u ? (owner ? `${u.username}（站長）` : u.username) : "尚未登入";
-      document.getElementById("openAuthBtn").style.display = u ? "none" : "inline-block";
-      document.getElementById("logoutBtn").style.display = u ? "inline-block" : "none";
-      document.getElementById("unreadCount").textContent = state.notifications.filter(n => !n.read).length;
-
-      const isCal = tab === "shipping", isProf = tab === "profile";
-      document.getElementById("catalogSection").style.display = (!isCal && !isProf) ? "block" : "none";
-      document.getElementById("calendarSection").style.display = isCal ? "block" : "none";
-      document.getElementById("profileSection").style.display = isProf ? "block" : "none";
-      document.getElementById("notifSection").style.display = showNotif ? "block" : "none";
-
-      const filter = document.getElementById("memberFilter").value;
-      document.getElementById("sectionTitle").textContent = STAGE_MAP[tab] || "";
-      const list = state.merch.filter(m => m.stage === tab && (!filter || m.member === filter));
-      document.getElementById("catalogGrid").innerHTML = list.length ? list.map(m => `
-        <div class="item-card">
-          <div class="row"><strong>${m.title}</strong><span class="badge">${m.member}</span></div>
-          <div class="muted">上新：${m.releaseDate || "-"}｜發貨：${m.shipDate || "-"}｜定價：¥${m.price}</div>
-          <div class="row">
-            <span class="badge">物流：${SHIP_MAP[m.shipStatus]}</span>
-            ${owner ? `<div class="row"><button type="button" onclick="cycleStage('${m.id}')">切換分頁</button><button type="button" onclick="cycleShip('${m.id}')">更新發貨</button><button type="button" onclick="delMerch('${m.id}')">刪除</button></div>` : ""}
-          </div>
-        </div>`).join("") : `<div class="muted">目前沒有符合的品項</div>`;
-
-      const y = calDate.getFullYear(), m = calDate.getMonth();
-      document.getElementById("calTitle").textContent = `${y} 年 ${m + 1} 月｜發貨日曆`;
-      document.getElementById("calDow").innerHTML = ["日","一","二","三","四","五","六"].map(d => `<div class="dow">${d}</div>`).join("");
-      const first = new Date(y, m, 1).getDay(), days = new Date(y, m + 1, 0).getDate();
-      let cells = "";
-      for (let i = 0; i < first; i++) cells += `<div class="day muted"></div>`;
-      for (let d = 1; d <= days; d++) {
-        const key = `${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
-        const matches = state.merch.filter(x => x.shipDate === key);
-        cells += `<div class="day"><strong>${d}</strong>${matches.map(x => `<span class="pill">${x.member}：${x.title}</span>`).join("")}</div>`;
-      }
-      document.getElementById("calGrid").innerHTML = cells;
-
-      document.getElementById("adminMerchPanel").style.display = owner ? "block" : "none";
-      document.getElementById("profileLocked").style.display = u ? "none" : "block";
-      document.getElementById("purchaseForm").style.display = u ? "grid" : "none";
-      if (u) {
-        document.getElementById("purchaseMerchSelect").innerHTML = state.merch.map(x => `<option value="${x.id}">${x.member} - ${x.title}</option>`).join("");
-        const mine = state.purchases.filter(p => p.username === u.username);
-        const total = mine.reduce((s, p) => s + Number(p.paid || 0), 0);
-        document.getElementById("myStats").textContent = `帳號 ${u.username} 已記帳 ${mine.length} 筆，累計實付 ¥${total}`;
-        document.getElementById("myPurchasesBody").innerHTML = mine.map(p => {
-          const item = state.merch.find(x => x.id === p.merchId) || { title:"已刪除品項", shipStatus:"pending" };
-          return `<tr><td>${item.title}</td><td>${p.qty}</td><td>¥${p.paid}</td><td>${p.channel || "-"}</td><td>${p.tracking || "-"}</td><td>${SHIP_MAP[item.shipStatus]}</td></tr>`;
-        }).join("");
-      } else {
-        document.getElementById("myStats").textContent = "";
-        document.getElementById("myPurchasesBody").innerHTML = "";
-      }
-
-      document.getElementById("notifList").innerHTML = state.notifications.map(n => `<div>${n.read ? "" : "🔴 "}<strong>[${n.time}]</strong> ${n.title}</div>`).join("") || `<div class="muted">尚無通知</div>`;
-    }
-
-    window.cycleStage = (id) => { if (!isOwner()) return; const o = ["upcoming","hot","archive"]; const x = state.merch.find(i => i.id === id); x.stage = o[(o.indexOf(x.stage)+1)%o.length]; save(); renderAll(); };
-    window.cycleShip = (id) => {
-      if (!isOwner()) return;
-      const o = ["pending","shipped","arrived"]; const x = state.merch.find(i => i.id === id);
-      x.shipStatus = o[(o.indexOf(x.shipStatus)+1)%o.length];
-      if (x.shipStatus === "shipped") { state.notifications.unshift({ id:String(Date.now()), time:new Date().toLocaleString("zh-TW",{hour12:false}), title:`【發貨通知】${x.member} - ${x.title} 已發貨`, read:false }); toast(`已通知大家：${x.title} 已發貨`); }
-      save(); renderAll();
-    };
-    window.delMerch = (id) => { if (!isOwner()) return; state.merch = state.merch.filter(i => i.id !== id); save(); renderAll(); toast("已刪除品項"); };
-
-    const modal = document.getElementById("authModal");
-    document.getElementById("openAuthBtn").onclick = () => modal.classList.add("open");
-    document.getElementById("closeAuthBtn").onclick = () => modal.classList.remove("open");
-    document.getElementById("logoutBtn").onclick = () => { state.sessionUser = null; save(); renderAll(); toast("已登出"); };
-    document.getElementById("modeLogin").onclick = () => { authMode="login"; modeLogin.classList.add("active"); modeRegister.classList.remove("active"); authSubmitBtn.textContent="登入"; };
-    document.getElementById("modeRegister").onclick = () => { authMode="register"; modeRegister.classList.add("active"); modeLogin.classList.remove("active"); authSubmitBtn.textContent="建立帳號"; };
-
-    document.getElementById("authForm").onsubmit = (e) => {
-      e.preventDefault();
-      const username = document.getElementById("authUser").value.trim();
-      const password = document.getElementById("authPass").value;
-      if (authMode === "register") {
-        if (username.toLowerCase() === OWNER_USER.toLowerCase()) return toast("此帳號為站長保留帳號");
-        if (state.users.some(u => u.username.toLowerCase() === username.toLowerCase())) return toast("此帳號已被註冊");
-        state.users.push({ username, password, role:"member" });
-        state.sessionUser = username;
-        save(); modal.classList.remove("open"); e.target.reset(); renderAll(); toast(`已建立帳號：${username}`);
-      } else {
-        const u = state.users.find(x => x.username.toLowerCase() === username.toLowerCase() && x.password === password);
-        if (!u) return toast("帳號或密碼錯誤");
-        state.sessionUser = u.username;
-        save(); modal.classList.remove("open"); e.target.reset(); renderAll(); toast(`已登入：${u.username}`);
-      }
-    };
-
-    document.querySelectorAll("#navTabs button").forEach(b => b.onclick = () => { document.querySelectorAll("#navTabs button").forEach(x => x.classList.remove("active")); b.classList.add("active"); tab = b.dataset.tab; renderAll(); });
-    document.getElementById("memberFilter").onchange = renderAll;
-    document.getElementById("notifBtn").onclick = () => { showNotif = !showNotif; renderAll(); };
-    document.getElementById("markAllRead").onclick = () => { state.notifications.forEach(n => n.read = true); save(); renderAll(); };
-    document.getElementById("prevMonth").onclick = () => { calDate.setMonth(calDate.getMonth()-1); renderAll(); };
-    document.getElementById("nextMonth").onclick = () => { calDate.setMonth(calDate.getMonth()+1); renderAll(); };
-
-    document.getElementById("merchForm").onsubmit = (e) => {
-      e.preventDefault(); if (!isOwner()) return;
-      const fd = new FormData(e.target);
-      state.merch.unshift({ id:String(Date.now()), title:fd.get("title").trim(), member:fd.get("member"), stage:fd.get("stage"), releaseDate:fd.get("releaseDate"), shipDate:fd.get("shipDate"), price:Number(fd.get("price")||0), shipStatus:"pending" });
-      save(); e.target.reset(); renderAll(); toast("已新增公開周邊");
-    };
-
-    document.getElementById("purchaseForm").onsubmit = (e) => {
-      e.preventDefault(); const u = currentUser(); if (!u) return;
-      const fd = new FormData(e.target);
-      state.purchases.unshift({ username:u.username, merchId:fd.get("merchId"), qty:Number(fd.get("qty")||1), paid:Number(fd.get("paid")||0), channel:fd.get("channel").trim(), tracking:fd.get("tracking").trim() });
-      save(); e.target.reset(); renderAll(); toast("已新增到你的主頁");
-    };
-
-    renderAll();
-  </script>
-</body>
-</html>
+      <div id="adminMerchPanel" style="display:none;margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid var(--border);display:grid;gap:16px">
+        <div>
+          <h4 style="margin:0 0 10px">站長專屬｜新增公開周邊品項</h4>
+          <form class="grid-form" id="merchForm">
+            <input name="title" placeholder="品項名稱" required />
+            <select name="member">
+              <option value="團款">團款</option>
+              <option value="馬嘉祺">馬嘉祺</option><option value="丁程鑫">丁程鑫</option>
+              <option value="宋亞軒">宋亞軒</option><option value="劉耀文">劉耀文</option>
+              <option value="
