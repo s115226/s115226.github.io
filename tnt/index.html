@@ -58,7 +58,8 @@
       <button type="button" data-tab="profile">我的主頁</button>
     </nav>
     <div class="auth">
-      <span class="ver">v23-ts-progress</span>
+      <span class="ver">v24-supabase</span>
+      <button type="button" id="refreshBtn">重新同步</button>
       <button type="button" id="notifBtn">通知 (<span id="unread">0</span>)</button>
       <span id="userLabel">未登入</span>
       <button type="button" class="primary" id="openAuth">登入/註冊</button>
@@ -90,7 +91,6 @@
       </div>
       <div class="cal-dow"><div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div></div>
       <div class="cal" id="calGrid"></div>
-
       <div style="margin-top:14px">
         <h4 style="margin:0 0 8px">發貨進度欄（月/日  時:分:秒）</h4>
         <div id="progressBoard"></div>
@@ -116,14 +116,10 @@
           <label class="upload-btn">選擇圖片 <input type="file" id="imgFile" accept="image/*" style="display:none" /></label>
           <button type="submit" class="primary" id="submitBtn">新增</button>
         </form>
-
         <div class="crop-panel" id="cropPanel">
           <div class="muted">拖曳圖片調整 1:1 裁切範圍，完成後按「確認 1:1 裁切」：</div>
           <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start">
-            <div class="crop-stage" id="cropStage">
-              <img id="cropImg" alt="裁切來源" />
-              <div class="crop-frame"></div>
-            </div>
+            <div class="crop-stage" id="cropStage"><img id="cropImg" alt="裁切來源" /><div class="crop-frame"></div></div>
             <div class="crop-controls">
               <label>縮放：<input type="range" id="cropZoom" min="1" max="3" step="0.02" value="1" /></label>
               <label>水平位移：<input type="range" id="cropX" min="0" max="100" step="1" value="50" /></label>
@@ -135,7 +131,6 @@
             </div>
           </div>
         </div>
-
         <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
           <img id="imgPreview" class="preview-img" alt="1:1 預覽" />
           <span class="muted" id="imgStatus"></span>
@@ -145,7 +140,6 @@
       <div id="adminBox" style="display:none;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid #b8a572">
         <h4 style="margin:0 0 8px">站長審批佇列</h4>
         <div id="pendingList" style="display:grid;gap:8px"></div>
-
         <h4 style="margin:14px 0 8px">編輯已上架品項</h4>
         <form class="form-grid" id="editForm">
           <select id="editSelect"></select>
@@ -160,11 +154,9 @@
           <input id="editProgress" placeholder="發貨進度（自動轉 月/日  時:分:秒）" />
           <button type="submit" class="primary">儲存編輯</button>
         </form>
-
         <h4 style="margin:14px 0 8px">已上架商品管理（刪除商品）</h4>
         <div id="manageList" style="display:grid;gap:8px"></div>
       </div>
-
       <div id="mySubmissions" style="margin-bottom:12px"></div>
       <div id="myPurchases">請先登入查看個人購買紀錄。</div>
     </section>
@@ -192,9 +184,14 @@
 
   <script>
     (function () {
-      var KEY = "tnt_cal_v23", OWNER = "immelody_y7", PW = "585shock139";
+      var SUPABASE_URL = "https://YOUR_PROJECT.supabase.co";
+      var SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+      var SB_READY = SUPABASE_URL.indexOf("YOUR_PROJECT") === -1 && SUPABASE_ANON_KEY.indexOf("YOUR_SUPABASE") === -1;
+
+      var KEY = "tnt_cal_v24", OWNER = "immelody_y7", PW = "585shock139";
       var STAGE = { upcoming: "即將上新", hot: "熱賣中", archive: "上新紀錄" };
       var db = { user: null, users: [{ u: OWNER, p: PW }], merch: [], pendingMerch: [], purchases: [], notifs: [] };
+
       try {
         var raw = localStorage.getItem(KEY);
         if (raw) {
@@ -219,8 +216,7 @@
         return pad2(d.getMonth() + 1) + "/" + pad2(d.getDate()) + "  " + pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + ":" + pad2(d.getSeconds());
       }
       function formatProgress(raw, markDone) {
-        var stamp = nowStamp();
-        var s = String(raw || "").trim();
+        var stamp = nowStamp(), s = String(raw || "").trim();
         if (markDone || s.indexOf("已發完") !== -1) {
           var clean = s.replace(/已發完/g, "").replace(/[·\s]+/g, " ").trim();
           return "已發完 · " + (clean ? stamp + " " + clean : stamp);
@@ -228,10 +224,7 @@
         if (!s) return stamp;
         var m = s.match(/^(\d{1,2}\/\d{1,2})\s+(\d{1,2}:\d{2})(?::(\d{2}))?(.*)$/);
         if (m) {
-          var md = m[1].split("/");
-          var hm = m[2].split(":");
-          var sec = m[3] || "00";
-          var rest = (m[4] || "").trim();
+          var md = m[1].split("/"), hm = m[2].split(":"), sec = m[3] || "00", rest = (m[4] || "").trim();
           var ts = pad2(Number(md[0])) + "/" + pad2(Number(md[1])) + "  " + pad2(Number(hm[0])) + ":" + pad2(Number(hm[1])) + ":" + pad2(Number(sec));
           return rest ? ts + " " + rest : ts;
         }
@@ -239,7 +232,54 @@
       }
 
       function toast(t) { var el = document.getElementById("toast"); if (el) el.textContent = t || ""; }
-      function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); return true; } catch (e) { toast("圖片太大，請改選較小的圖片"); return false; } }
+      function saveLocal() { try { localStorage.setItem(KEY, JSON.stringify(db)); return true; } catch (e) { toast("本機快取已滿，改以雲端同步"); return false; } }
+
+      function sbHeaders() {
+        return {
+          "apikey": SUPABASE_ANON_KEY,
+          "Authorization": "Bearer " + SUPABASE_ANON_KEY,
+          "Content-Type": "application/json",
+          "Prefer": "resolution=merge-duplicates,return=representation"
+        };
+      }
+
+      function pullCloud(notify) {
+        if (!SB_READY) { if (notify) toast("尚未填入 Supabase 設定，目前使用本機快取"); return Promise.resolve(); }
+        return fetch(SUPABASE_URL + "/rest/v1/tnt_state?id=eq.main&select=merch,pending_merch,notifs", {
+          headers: { "apikey": SUPABASE_ANON_KEY, "Authorization": "Bearer " + SUPABASE_ANON_KEY }
+        })
+          .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+          .then(function (rows) {
+            if (Array.isArray(rows) && rows[0]) {
+              db.merch = Array.isArray(rows[0].merch) ? rows[0].merch : [];
+              db.pendingMerch = Array.isArray(rows[0].pending_merch) ? rows[0].pending_merch : [];
+              db.notifs = Array.isArray(rows[0].notifs) ? rows[0].notifs : [];
+              saveLocal();
+              drawCal(); renderLists();
+              if (notify) toast("已從 Supabase 同步最新資料");
+            }
+          })
+          .catch(function (err) { toast("雲端讀取失敗：" + err.message); });
+      }
+
+      function pushCloud() {
+        saveLocal();
+        if (!SB_READY) return Promise.resolve(true);
+        return fetch(SUPABASE_URL + "/rest/v1/tnt_state?on_conflict=id", {
+          method: "POST",
+          headers: sbHeaders(),
+          body: JSON.stringify([{
+            id: "main",
+            merch: db.merch,
+            pending_merch: db.pendingMerch,
+            notifs: db.notifs,
+            updated_at: new Date().toISOString()
+          }])
+        })
+          .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return true; })
+          .catch(function (err) { toast("雲端寫入失敗：" + err.message); return false; });
+      }
+
       function isOwner() { return Boolean(db.user && db.user.toLowerCase() === OWNER.toLowerCase()); }
       function esc(s) { return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
       function normKey(title, member) { return String(member || "").trim().toLowerCase() + "::" + String(title || "").trim().toLowerCase().replace(/\s+/g, ""); }
@@ -282,9 +322,7 @@
         }
         var rows = [], i, m, prog, done;
         for (i = 0; i < db.merch.length; i++) {
-          m = db.merch[i];
-          prog = m.shipProgress || "尚未填寫";
-          done = prog.indexOf("已發完") !== -1;
+          m = db.merch[i]; prog = m.shipProgress || "尚未填寫"; done = prog.indexOf("已發完") !== -1;
           rows.push('<tr><td>' + esc(m.member) + ' - <b>' + esc(m.title) + '</b></td><td>' + esc(m.shipDate || "-") + '</td>' +
             '<td class="' + (done ? "progress-done" : "") + '">' + esc(prog) + '</td>' +
             '<td><button type="button" data-prog="' + esc(m.id) + '">更新進度</button> <button type="button" data-done="' + esc(m.id) + '">已發完</button></td></tr>');
@@ -359,7 +397,6 @@
           }
           document.getElementById("manageList").innerHTML = mgHtml.join("") || '<div class="muted">尚無已上架商品。</div>';
         }
-
         var nHtml = [];
         for (i = 0; i < db.notifs.length; i++) nHtml.push("<div>" + (db.notifs[i].read ? "" : "🔴 ") + esc(db.notifs[i].t) + "</div>");
         document.getElementById("notifList").innerHTML = nHtml.join("") || "尚無通知";
@@ -368,52 +405,37 @@
       function updateCropTransform() {
         var stage = document.getElementById("cropStage"), img = document.getElementById("cropImg");
         if (!cropSrc || !stage || !img) return;
-        var box = stage.clientWidth || 300;
-        var baseScale = Math.max(box / cropSrc.naturalWidth, box / cropSrc.naturalHeight);
-        var scale = baseScale * cropZoom;
-        var maxX = Math.max(0, cropSrc.naturalWidth * scale - box);
-        var maxY = Math.max(0, cropSrc.naturalHeight * scale - box);
-        img.style.width = cropSrc.naturalWidth + "px";
-        img.style.height = cropSrc.naturalHeight + "px";
+        var box = stage.clientWidth || 300, baseScale = Math.max(box / cropSrc.naturalWidth, box / cropSrc.naturalHeight), scale = baseScale * cropZoom;
+        var maxX = Math.max(0, cropSrc.naturalWidth * scale - box), maxY = Math.max(0, cropSrc.naturalHeight * scale - box);
+        img.style.width = cropSrc.naturalWidth + "px"; img.style.height = cropSrc.naturalHeight + "px";
         img.style.transform = "translate(" + (-maxX * cropX) + "px," + (-maxY * cropY) + "px) scale(" + scale + ")";
       }
-
       function openCropper(file) {
         var fr = new FileReader();
         fr.onload = function () {
           var im = new Image();
           im.onload = function () {
             cropSrc = im; cropZoom = 1; cropX = 0.5; cropY = 0.5;
-            document.getElementById("cropZoom").value = "1";
-            document.getElementById("cropX").value = "50";
-            document.getElementById("cropY").value = "50";
-            document.getElementById("cropImg").src = im.src;
-            document.getElementById("cropPanel").style.display = "grid";
-            updateCropTransform();
-            document.getElementById("imgStatus").textContent = "已載入原圖：" + file.name + "（請手動裁切 1:1）";
+            document.getElementById("cropZoom").value = "1"; document.getElementById("cropX").value = "50"; document.getElementById("cropY").value = "50";
+            document.getElementById("cropImg").src = im.src; document.getElementById("cropPanel").style.display = "grid";
+            updateCropTransform(); document.getElementById("imgStatus").textContent = "已載入原圖：" + file.name + "（請手動裁切 1:1）";
           };
           im.src = fr.result;
         };
         fr.readAsDataURL(file);
       }
-
       function setPreview(url, text) {
         var img = document.getElementById("imgPreview"), st = document.getElementById("imgStatus");
         if (url) { img.src = url; img.style.display = "block"; } else { img.removeAttribute("src"); img.style.display = "none"; }
         if (st) st.textContent = text || "";
       }
-
       function deleteMerch(id) {
-        if (!isOwner()) return;
+        if (!isOwner() || !confirm("確定要刪除這個商品嗎？")) return;
         var next = [], i, removed = null;
-        for (i = 0; i < db.merch.length; i++) {
-          if (db.merch[i].id === id) removed = db.merch[i];
-          else next.push(db.merch[i]);
-        }
+        for (i = 0; i < db.merch.length; i++) { if (db.merch[i].id === id) removed = db.merch[i]; else next.push(db.merch[i]); }
         if (!removed) return;
-        db.merch = next; save(); drawCal(); renderLists(); toast("已刪除商品：" + removed.title);
+        db.merch = next; drawCal(); renderLists(); pushCloud(); toast("已刪除商品：" + removed.title);
       }
-
       function handleProgressClick(e) {
         var b = e.target.closest ? e.target.closest("button") : null; if (!b) return;
         var progId = b.getAttribute("data-prog"), doneId = b.getAttribute("data-done"), delId = b.getAttribute("data-del"), i, m = null;
@@ -425,19 +447,17 @@
           m.shipProgress = formatProgress(nextProg, false);
           if (m.shipProgress.indexOf("已發完") !== -1) m.shipStatus = "shipped";
           db.notifs.unshift({ t: m.title + " 發貨進度更新：" + m.shipProgress, read: false });
-          save(); drawCal(); renderLists(); toast("已更新發貨進度");
+          drawCal(); renderLists(); pushCloud(); toast("已更新發貨進度");
         } else if (doneId) {
           for (i = 0; i < db.merch.length; i++) if (db.merch[i].id === doneId) m = db.merch[i];
           if (!m) return;
-          m.shipProgress = formatProgress("已發完", true);
-          m.shipStatus = "shipped";
+          m.shipProgress = formatProgress("已發完", true); m.shipStatus = "shipped";
           db.notifs.unshift({ t: m.title + " 已發完（" + m.shipProgress + "）", read: false });
-          save(); drawCal(); renderLists(); toast("已標記為已發完");
-        } else if (delId) {
-          deleteMerch(delId);
-        }
+          drawCal(); renderLists(); pushCloud(); toast("已標記為已發完");
+        } else if (delId) { deleteMerch(delId); }
       }
 
+      document.getElementById("refreshBtn").addEventListener("click", function () { pullCloud(true); });
       document.getElementById("tabs").addEventListener("click", function (e) {
         var b = e.target.closest ? e.target.closest("button[data-tab]") : null; if (!b) return;
         var btns = document.querySelectorAll("#tabs button"), i;
@@ -450,13 +470,13 @@
       document.getElementById("nextM").addEventListener("click", function () { calMonth++; if (calMonth > 11) { calMonth = 0; calYear++; } drawCal(); });
       document.getElementById("notifBtn").addEventListener("click", function () {
         showNotif = !showNotif; for (var i = 0; i < db.notifs.length; i++) db.notifs[i].read = true;
-        save(); syncVisibility(); renderLists();
+        syncVisibility(); renderLists(); pushCloud();
       });
 
       var authBox = document.getElementById("authBox");
       document.getElementById("openAuth").addEventListener("click", function () { authBox.className = "show"; });
       document.getElementById("closeAuth").addEventListener("click", function () { authBox.className = ""; });
-      document.getElementById("logoutBtn").addEventListener("click", function () { db.user = null; save(); syncVisibility(); renderLists(); toast("已登出"); });
+      document.getElementById("logoutBtn").addEventListener("click", function () { db.user = null; saveLocal(); syncVisibility(); renderLists(); toast("已登出"); });
       document.getElementById("mLogin").addEventListener("click", function () { mode = "login"; this.className = "active"; document.getElementById("mReg").className = ""; document.getElementById("authOk").textContent = "登入"; });
       document.getElementById("mReg").addEventListener("click", function () { mode = "reg"; this.className = "active"; document.getElementById("mLogin").className = ""; document.getElementById("authOk").textContent = "註冊"; });
       document.getElementById("authForm").addEventListener("submit", function (e) {
@@ -471,13 +491,80 @@
           if (!found) return toast("帳號或密碼錯誤");
           db.user = found.u;
         }
-        save(); authBox.className = ""; e.target.reset(); syncVisibility(); renderLists(); toast("已登入：" + db.user);
+        saveLocal(); authBox.className = ""; e.target.reset(); syncVisibility(); renderLists(); toast("已登入：" + db.user);
       });
 
-      document.getElementById("imgFile").addEventListener("change", function (e) {
-        var f = e.target.files && e.target.files[0];
-        if (f) openCropper(f);
-      });
+      document.getElementById("imgFile").addEventListener("change", function (e) { var f = e.target.files && e.target.files[0]; if (f) openCropper(f); });
       document.getElementById("cropZoom").addEventListener("input", function (e) { cropZoom = Number(e.target.value) || 1; updateCropTransform(); });
       document.getElementById("cropX").addEventListener("input", function (e) { cropX = (Number(e.target.value) || 0) / 100; updateCropTransform(); });
-      document.getElementById("cropY").addEventListener("input", function (e) { cropY = (Number(e.target.value) || 0
+      document.getElementById("cropY").addEventListener("input", function (e) { cropY = (Number(e.target.value) || 0) / 100; updateCropTransform(); });
+      var cropStage = document.getElementById("cropStage");
+      cropStage.addEventListener("pointerdown", function (e) { if (!cropSrc) return; dragging = true; dragStart = { x: e.clientX, y: e.clientY, ox: cropX, oy: cropY }; cropStage.setPointerCapture(e.pointerId); });
+      cropStage.addEventListener("pointermove", function (e) {
+        if (!dragging || !cropSrc) return;
+        var box = cropStage.clientWidth || 300, scale = Math.max(box / cropSrc.naturalWidth, box / cropSrc.naturalHeight) * cropZoom;
+        var maxX = Math.max(1, cropSrc.naturalWidth * scale - box), maxY = Math.max(1, cropSrc.naturalHeight * scale - box);
+        cropX = Math.max(0, Math.min(1, dragStart.ox - (e.clientX - dragStart.x) / maxX));
+        cropY = Math.max(0, Math.min(1, dragStart.oy - (e.clientY - dragStart.y) / maxY));
+        document.getElementById("cropX").value = String(Math.round(cropX * 100)); document.getElementById("cropY").value = String(Math.round(cropY * 100));
+        updateCropTransform();
+      });
+      cropStage.addEventListener("pointerup", function () { dragging = false; });
+      document.getElementById("applyCropBtn").addEventListener("click", function () {
+        if (!cropSrc) return;
+        var box = cropStage.clientWidth || 300, scale = Math.max(box / cropSrc.naturalWidth, box / cropSrc.naturalHeight) * cropZoom, cropSide = box / scale;
+        var sx = Math.max(0, Math.min(cropSrc.naturalWidth - cropSide, (cropSrc.naturalWidth - cropSide) * cropX));
+        var sy = Math.max(0, Math.min(cropSrc.naturalHeight - cropSide, (cropSrc.naturalHeight - cropSide) * cropY));
+        var c = document.createElement("canvas"); c.width = 640; c.height = 640;
+        c.getContext("2d").drawImage(cropSrc, sx, sy, cropSide, cropSide, 0, 0, 640, 640);
+        uploaded = c.toDataURL("image/jpeg", 0.78); document.getElementById("cropPanel").style.display = "none"; setPreview(uploaded, "已套用自訂 1:1 裁切圖片");
+      });
+      document.getElementById("cancelCropBtn").addEventListener("click", function () { cropSrc = null; document.getElementById("cropPanel").style.display = "none"; document.getElementById("imgFile").value = ""; setPreview(uploaded, uploaded ? "保留先前已裁切圖片" : ""); });
+
+      document.getElementById("addForm").addEventListener("submit", function (e) {
+        e.preventDefault(); if (!db.user) return toast("請先登入");
+        if (cropSrc && !uploaded) return toast("請先按「確認 1:1 裁切」再送出");
+        var fd = new FormData(e.target), title = String(fd.get("title") || "").trim(), member = String(fd.get("member") || "團款");
+        if (!title) return;
+        if (isDuplicate(title, member)) return toast("這個成員已有同名周邊，不能重複添加");
+        var prog = formatProgress(fd.get("shipProgress"), false);
+        var item = { id: String(Date.now()), title: title, member: member, stage: String(fd.get("stage") || "upcoming"), shipDate: String(fd.get("shipDate") || ""), shipProgress: prog, shipStatus: prog.indexOf("已發完") !== -1 ? "shipped" : "pending", image: uploaded, submittedBy: db.user };
+        if (isOwner()) { db.merch.unshift(item); toast("已直接上架並同步"); }
+        else { db.pendingMerch.unshift(item); db.notifs.unshift({ t: "新周邊投稿待審批：" + member + " - " + title, read: false }); toast("已送出審批並同步"); }
+        uploaded = ""; cropSrc = null; document.getElementById("imgFile").value = ""; document.getElementById("cropPanel").style.display = "none";
+        setPreview("", ""); e.target.reset(); drawCal(); renderLists(); pushCloud();
+      });
+
+      document.getElementById("pendingList").addEventListener("click", function (e) {
+        if (!isOwner()) return;
+        var b = e.target.closest ? e.target.closest("button") : null; if (!b) return;
+        var appId = b.getAttribute("data-approve"), rejId = b.getAttribute("data-reject"), i, idx = -1, p = null;
+        if (appId) {
+          for (i = 0; i < db.pendingMerch.length; i++) if (db.pendingMerch[i].id === appId) { idx = i; p = db.pendingMerch[i]; break; }
+          if (!p || isDuplicate(p.title, p.member, p.id)) return toast("無法核准（已存在同名周邊）");
+          db.pendingMerch.splice(idx, 1); db.merch.unshift(p); db.notifs.unshift({ t: "已核准上架：" + p.member + " - " + p.title, read: false });
+          drawCal(); renderLists(); pushCloud(); toast("已核准上架並同步");
+        } else if (rejId) {
+          for (i = 0; i < db.pendingMerch.length; i++) if (db.pendingMerch[i].id === rejId) { idx = i; p = db.pendingMerch[i]; break; }
+          if (!p) return;
+          db.pendingMerch.splice(idx, 1); renderLists(); pushCloud(); toast("已駁回投稿並同步");
+        }
+      });
+
+      document.getElementById("editForm").addEventListener("submit", function (e) {
+        e.preventDefault(); if (!isOwner()) return;
+        var id = document.getElementById("editSelect").value, m = null, i;
+        for (i = 0; i < db.merch.length; i++) if (db.merch[i].id === id) m = db.merch[i];
+        if (!m) return;
+        var prev = m.shipStatus;
+        m.title = document.getElementById("editTitle").value.trim() || m.title;
+        m.stage = document.getElementById("editStage").value;
+        m.shipStatus = document.getElementById("editShip").value;
+        m.shipDate = document.getElementById("editDate").value;
+        m.shipProgress = formatProgress(document.getElementById("editProgress").value, m.shipStatus === "shipped");
+        if (m.shipProgress.indexOf("已發完") !== -1) m.shipStatus = "shipped";
+        if (prev !== "shipped" && m.shipStatus === "shipped") db.notifs.unshift({ t: m.title + " 已發貨", read: false });
+        drawCal(); renderLists(); pushCloud(); toast("已更新品項並同步");
+      });
+
+      document.getElementById("manageList").addEventListener("click
